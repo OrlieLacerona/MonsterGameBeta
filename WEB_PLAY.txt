@@ -11,9 +11,14 @@ The output is written to build/web. The GitHub Actions workflow in
 .github/workflows/deploy-pages.yml builds and deploys that output when pushed
 to the main branch (or when manually started from the Actions tab).
 
-On desktop, drag a monster to reposition it or right-click it to inspect it.
-On touch screens, tap "Tap inspect", then tap a monster. Drag a monster to move
-it. The remaining gameplay controls are available on screen.
+Open "Optional New Player Tutorial" from the main menu for a walkthrough of
+combat, progression, saves, and controls. The tutorial is optional and can be
+reopened whenever needed.
+
+The Controls button on the main menu cycles through Auto, PC, and Mobile. Auto
+detects touch pointers. PC mode keeps right-click inspection and hides the
+touch-inspect button; Mobile mode shows the button. Drag monsters to reposition
+them in either mode.
 
 Desktop progression is stored in meta_progress.json in the project folder.
 In the browser, meta progression is saved in that site's local storage and

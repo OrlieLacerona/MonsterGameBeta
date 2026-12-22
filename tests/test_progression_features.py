@@ -73,6 +73,84 @@ class GameManagerFeatureTests(unittest.TestCase):
         self.click(self.game._speed_toggle_rect().center)
         self.assertEqual(self.game.game_speed, 2.0)
 
+    def test_optional_tutorial_can_be_opened_and_navigated_from_menu(self) -> None:
+        self.assertEqual(self.game.state, "menu")
+
+        self.click(self.game._menu_tutorial_rect().center)
+        self.assertEqual(self.game.state, "tutorial")
+        self.assertEqual(self.game.tutorial_page, 0)
+        for page_index in range(len(self.game.TUTORIAL_PAGES)):
+            self.game.tutorial_page = page_index
+            self.game.draw()
+
+        self.game.tutorial_page = 0
+        self.click(self.game._tutorial_next_rect().center)
+        self.assertEqual(self.game.tutorial_page, 1)
+        self.game.handle_event(
+            pygame.event.Event(pygame.KEYDOWN, key=pygame.K_LEFT)
+        )
+        self.assertEqual(self.game.tutorial_page, 0)
+
+        for _ in range(len(self.game.TUTORIAL_PAGES) - 1):
+            self.click(self.game._tutorial_next_rect().center)
+        self.assertEqual(
+            self.game.tutorial_page,
+            len(self.game.TUTORIAL_PAGES) - 1,
+        )
+        self.click(self.game._tutorial_next_rect().center)
+        self.assertEqual(self.game.state, "menu")
+
+    def test_control_mode_can_be_switched_or_auto_detected(self) -> None:
+        self.game.mobile_pointer_detected = False
+        self.assertFalse(self.game._uses_mobile_controls())
+
+        self.game.touch_inspect_mode = True
+        self.click(self.game._menu_control_mode_rect().center)
+        self.assertEqual(self.game.control_mode, "pc")
+        self.assertFalse(self.game._uses_mobile_controls())
+        self.assertFalse(self.game.touch_inspect_mode)
+        self.click(self.game._menu_control_mode_rect().center)
+        self.assertEqual(self.game.control_mode, "mobile")
+        self.assertTrue(self.game._uses_mobile_controls())
+        self.click(self.game._menu_control_mode_rect().center)
+        self.assertEqual(self.game.control_mode, "auto")
+
+        self.game.mobile_pointer_detected = True
+        self.assertTrue(self.game._uses_mobile_controls())
+
+    def test_mobile_auto_detection_checks_browser_pointer_type(self) -> None:
+        browser = SimpleNamespace(
+            window=SimpleNamespace(
+                matchMedia=lambda query: SimpleNamespace(matches=query == "(pointer: coarse)")
+            )
+        )
+        with patch("game.game_manager.sys.platform", "emscripten"):
+            with patch.dict(sys.modules, {"platform": browser}):
+                self.assertTrue(GameManager._detect_mobile_pointer())
+
+    def test_pc_keeps_right_click_inspection_and_hides_touch_button(self) -> None:
+        monster = Monster("Storm Bird", 400, 300, "Common")
+        self.game.monsters = [monster]
+        self.game.state = "playing"
+        self.game.control_mode = "pc"
+        self.game.mobile_pointer_detected = True
+
+        with patch.object(self.game, "_draw_touch_inspect_button") as draw_button:
+            self.game._draw_playing()
+            draw_button.assert_not_called()
+
+        self.click(self.game._touch_inspect_button_rect().center)
+        self.assertFalse(self.game.touch_inspect_mode)
+        self.game.handle_event(
+            pygame.event.Event(
+                pygame.MOUSEBUTTONDOWN,
+                button=3,
+                pos=monster.rect.center,
+            )
+        )
+        self.assertEqual(self.game.state, "monster_panel")
+        self.assertIs(self.game.selected_monster, monster)
+
     def test_full_inheritance_replacement_awards_essence_and_blocks_duplicate(self) -> None:
         receiver = Monster("Forest Golem", 200, 300, "Common")
         receiver.inherited_abilities = [{"name": "Fireball", "tier": 2}]
@@ -538,7 +616,12 @@ class MetaProgressionTests(unittest.TestCase):
         monster = Monster("Storm Bird", 400, 300, "Common")
         self.game.monsters = [monster]
         self.game.state = "playing"
+        self.game.control_mode = "mobile"
+        self.game.mobile_pointer_detected = False
 
+        with patch.object(self.game, "_draw_touch_inspect_button") as draw_button:
+            self.game._draw_playing()
+            draw_button.assert_called_once()
         self.click(self.game._touch_inspect_button_rect().center)
         self.assertTrue(self.game.touch_inspect_mode)
         self.click(monster.rect.center)

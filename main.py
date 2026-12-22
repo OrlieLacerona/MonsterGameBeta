@@ -27,20 +27,23 @@ def _configure_browser_canvas() -> None:
 
     style = canvas.style
     if width < height:
-        style.setProperty("width", f"{width * 16 / 9}px", "important")
-        style.setProperty("height", f"{width}px", "important")
-        style.setProperty("position", "absolute", "important")
-        style.setProperty("left", "50%", "important")
-        style.setProperty("top", "50%", "important")
+        canvas_width = width * 16 / 9
+        canvas_height = width
         style.setProperty("margin", "0", "important")
         style.setProperty(
             "transform",
-            "translate(-50%, -50%) rotate(90deg)",
+            "translate(calc(50vw - 50%), calc(50vh - 50%)) rotate(90deg)",
             "important",
         )
     else:
-        for property_name in ("width", "height", "position", "left", "top", "margin", "transform"):
-            style.removeProperty(property_name)
+        scale = min(width / WINDOW_WIDTH, height / WINDOW_HEIGHT)
+        canvas_width = WINDOW_WIDTH * scale
+        canvas_height = WINDOW_HEIGHT * scale
+        style.setProperty("margin", "auto", "important")
+        style.removeProperty("transform")
+
+    style.setProperty("width", f"{canvas_width}px", "important")
+    style.setProperty("height", f"{canvas_height}px", "important")
 
 
 async def main() -> None:

@@ -1,5 +1,6 @@
 import math
 import random
+import sys
 from collections import deque
 
 import pygame
@@ -36,6 +37,41 @@ DPS_WINDOW_SECONDS = 5.0
 
 
 class GameManager:
+    TUTORIAL_PAGES = (
+        (
+            "A Fresh Run",
+            (
+                "Choose START RUN to begin. Each run starts with a small squad; your monsters fight automatically.",
+                "A run itself is temporary and does not resume after closing the game. Your Legacy Shards and purchased meta upgrades are saved separately.",
+                "This guide is optional and can be reopened any time from the main menu.",
+            ),
+        ),
+        (
+            "Grow Your Squad",
+            (
+                "Defeated enemies grant experience. When you level up, choose a summon or an ability option to shape your team.",
+                "Drag a monster to reposition it. Melee monsters need to get close to their target; ranged monsters can attack from farther away.",
+                "Your HUD shows squad health, level, Essence, and the current threat. Text options can hide the roster or turn the DPS display on and off.",
+            ),
+        ),
+        (
+            "Inspect and Rest",
+            (
+                "PC controls: right-click a monster to inspect its stats and abilities. Drag with the left mouse button to move it.",
+                "Mobile controls: tap TAP INSPECT, then tap a monster. Drag a monster to move it. Use the Controls button on the main menu to switch Auto, PC, or Mobile mode.",
+                "From inspection you can read abilities, spend Essence to improve them, or put a monster to sleep. Sleeping monsters heal slowly but cannot attack and remain vulnerable.",
+            ),
+        ),
+        (
+            "Saves and Meta Progression",
+            (
+                "Legacy Shards are earned after runs. Spend them on permanent upgrades from Meta Progression; purchases are saved immediately.",
+                "On PC, progression is stored in meta_progress.json in the game folder. In a browser, it is stored in that browser's local storage.",
+                "Browser and PC saves are separate and do not sync across devices. RESET ALL PROGRESS erases upgrades and abandons the current run.",
+            ),
+        ),
+    )
+
     def __init__(self, screen: pygame.Surface) -> None:
         self.screen = screen
         self.font = pygame.font.SysFont("consolas", 20)
@@ -79,6 +115,9 @@ class GameManager:
         self.game_speed = 1.0
         self.text_options_expanded = False
         self.touch_inspect_mode = False
+        self.control_mode = "auto"
+        self.mobile_pointer_detected = self._detect_mobile_pointer()
+        self.tutorial_page = 0
         self.dps_time = 0.0
         self.dps_samples: deque[tuple[float, float]] = deque()
         self.tracked_enemies: dict[int, tuple[Enemy, float]] = {}
@@ -87,8 +126,39 @@ class GameManager:
         self.state = "menu"
         self.has_active_run = False
 
+    @staticmethod
+    def _detect_mobile_pointer() -> bool:
+        if sys.platform != "emscripten":
+            return False
+
+        import platform
+
+        return bool(platform.window.matchMedia("(pointer: coarse)").matches)
+
+    def _uses_mobile_controls(self) -> bool:
+        if self.control_mode == "mobile":
+            return True
+        if self.control_mode == "pc":
+            return False
+        return self.mobile_pointer_detected
+
+    def _control_mode_label(self) -> str:
+        if self.control_mode == "auto":
+            device = "MOBILE" if self.mobile_pointer_detected else "PC"
+            return f"CONTROLS: AUTO ({device})"
+        return f"CONTROLS: {self.control_mode.upper()}"
+
+    def _cycle_control_mode(self) -> None:
+        self.control_mode = {
+            "auto": "pc",
+            "pc": "mobile",
+            "mobile": "auto",
+        }[self.control_mode]
+        self.touch_inspect_mode = False
+
     def start_new_run(self) -> None:
         self.menu_status = ""
+        self.touch_inspect_mode = False
         name = random.choice(list(MONSTER_DEFINITIONS))
         starter = self._create_monster(
             name,
@@ -275,11 +345,16 @@ class GameManager:
         self.current_dps = 0.0
 
     def handle_event(self, event: pygame.event.Event) -> None:
+        if self.state == "tutorial":
+            self._handle_tutorial_event(event)
+            return
+
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_r and self.state != "meta":
                 self.start_new_run()
                 return
             if event.key == pygame.K_ESCAPE and self.state == "playing":
+                self.touch_inspect_mode = False
                 self.state = "menu"
                 return
             if event.key == pygame.K_ESCAPE and self.state == "meta":
@@ -312,6 +387,11 @@ class GameManager:
                     self.start_new_run()
                 elif self._menu_meta_rect().collidepoint(event.pos):
                     self._open_meta("menu")
+                elif self._menu_tutorial_rect().collidepoint(event.pos):
+                    self.tutorial_page = 0
+                    self.state = "tutorial"
+                elif self._menu_control_mode_rect().collidepoint(event.pos):
+                    self._cycle_control_mode()
             return
 
         if self.state == "meta":
@@ -339,7 +419,10 @@ class GameManager:
 
         if not self.game_over:
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                if self._touch_inspect_button_rect().collidepoint(event.pos):
+                if (
+                    self._uses_mobile_controls()
+                    and self._touch_inspect_button_rect().collidepoint(event.pos)
+                ):
                     self.touch_inspect_mode = not self.touch_inspect_mode
                     return
                 if self.touch_inspect_mode:
@@ -389,6 +472,31 @@ class GameManager:
                         self.selected_monster = monster
                         self.state = "monster_panel"
                         break
+
+    def _handle_tutorial_event(self, event: pygame.event.Event) -> None:
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                self.state = "menu"
+            elif event.key == pygame.K_LEFT:
+                self.tutorial_page = max(0, self.tutorial_page - 1)
+            elif event.key in (pygame.K_RIGHT, pygame.K_RETURN, pygame.K_SPACE):
+                if self.tutorial_page == len(self.TUTORIAL_PAGES) - 1:
+                    self.state = "menu"
+                else:
+                    self.tutorial_page += 1
+            return
+
+        if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
+            return
+        if self._tutorial_back_rect().collidepoint(event.pos):
+            self.state = "menu"
+        elif self._tutorial_previous_rect().collidepoint(event.pos):
+            self.tutorial_page = max(0, self.tutorial_page - 1)
+        elif self._tutorial_next_rect().collidepoint(event.pos):
+            if self.tutorial_page == len(self.TUTORIAL_PAGES) - 1:
+                self.state = "menu"
+            else:
+                self.tutorial_page += 1
 
     def update(self, dt: float) -> None:
         if self.state != "playing" or self.game_over:
@@ -743,6 +851,8 @@ class GameManager:
             self._draw_summon()
         elif self.state == "monster_panel":
             self._draw_monster_panel()
+        elif self.state == "tutorial":
+            self._draw_tutorial()
         elif self.state == "game_over":
             self._draw_game_over()
         else:
@@ -764,17 +874,72 @@ class GameManager:
             f"META PROGRESSION  ({shards} SHARDS)",
             (72, 86, 145),
         )
-        hint = self.small_font.render("Escape: return here  |  R: start a new run", True, (185, 198, 187))
-        self.screen.blit(hint, hint.get_rect(center=(WINDOW_WIDTH // 2, 590)))
+        self._draw_menu_button(
+            self._menu_tutorial_rect(),
+            "OPTIONAL NEW PLAYER TUTORIAL",
+            (68, 92, 82),
+        )
+        self._draw_menu_button(
+            self._menu_control_mode_rect(),
+            self._control_mode_label(),
+            (58, 76, 82),
+        )
+        hint_y = 648 if self.has_active_run else 590
+        hint = self.small_font.render(
+            "The tutorial is optional. Click the Controls button to switch Auto, PC, or Mobile.",
+            True,
+            (185, 198, 187),
+        )
+        self.screen.blit(hint, hint.get_rect(center=(WINDOW_WIDTH // 2, hint_y)))
         if self.menu_status:
             status = self.small_font.render(self.menu_status, True, (175, 225, 180))
-            self.screen.blit(status, status.get_rect(center=(WINDOW_WIDTH // 2, 635)))
+            status_y = 690 if self.has_active_run else 635
+            self.screen.blit(status, status.get_rect(center=(WINDOW_WIDTH // 2, status_y)))
 
     def _draw_menu_button(self, rect: pygame.Rect, label: str, color: tuple[int, int, int]) -> None:
         pygame.draw.rect(self.screen, color, rect, border_radius=8)
         pygame.draw.rect(self.screen, (150, 220, 180), rect, 2, border_radius=8)
         text = self.small_font.render(label, True, TEXT_COLOR)
         self.screen.blit(text, text.get_rect(center=rect.center))
+
+    def _draw_tutorial(self) -> None:
+        overlay = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
+        overlay.fill((8, 14, 12, 238))
+        self.screen.blit(overlay, (0, 0))
+
+        title = self.large_font.render("HOW TO PLAY", True, TEXT_COLOR)
+        self.screen.blit(title, title.get_rect(center=(WINDOW_WIDTH // 2, 68)))
+
+        panel = pygame.Rect(120, 105, 1040, 480)
+        pygame.draw.rect(self.screen, (30, 42, 37), panel, border_radius=10)
+        pygame.draw.rect(self.screen, (115, 145, 125), panel, 2, border_radius=10)
+
+        heading, paragraphs = self.TUTORIAL_PAGES[self.tutorial_page]
+        heading_text = self.font.render(heading, True, (255, 215, 115))
+        self.screen.blit(heading_text, (panel.x + 36, panel.y + 28))
+
+        y = panel.y + 82
+        for paragraph in paragraphs:
+            for line in self._wrap_roster_text(paragraph, panel.width - 72):
+                text = self.small_font.render(line, True, TEXT_COLOR)
+                self.screen.blit(text, (panel.x + 36, y))
+                y += 25
+            y += 20
+
+        page_label = self.small_font.render(
+            f"Page {self.tutorial_page + 1} of {len(self.TUTORIAL_PAGES)}",
+            True,
+            (190, 205, 195),
+        )
+        self.screen.blit(page_label, page_label.get_rect(center=(WINDOW_WIDTH // 2, 610)))
+        self._draw_menu_button(self._tutorial_back_rect(), "BACK TO MENU", (85, 90, 82))
+        self._draw_menu_button(self._tutorial_previous_rect(), "PREVIOUS", (62, 85, 72))
+        next_label = (
+            "FINISH GUIDE"
+            if self.tutorial_page == len(self.TUTORIAL_PAGES) - 1
+            else "NEXT"
+        )
+        self._draw_menu_button(self._tutorial_next_rect(), next_label, (62, 121, 92))
 
     def _draw_meta(self) -> None:
         title = self.large_font.render("LEGACY UPGRADES", True, TEXT_COLOR)
@@ -923,9 +1088,13 @@ class GameManager:
             f"  Time {int(self.wave_manager.elapsed)}s  Threat x{self.wave_manager.difficulty:.1f}"
         )
         self.screen.blit(self.font.render(hud, True, TEXT_COLOR), (18, 14))
-        help_text = "Drag: move | Tap Inspect, then monster | V/X/C: debug | Esc: menu"
+        if self._uses_mobile_controls():
+            help_text = "Drag: move | Tap Inspect, then monster | V/X/C: debug | Esc: menu"
+        else:
+            help_text = "Drag: move | Right-click: inspect | V/X/C: debug | Esc: menu"
         self.screen.blit(self.small_font.render(help_text, True, TEXT_COLOR), (18, 44))
-        self._draw_touch_inspect_button()
+        if self._uses_mobile_controls():
+            self._draw_touch_inspect_button()
         self._draw_text_options()
         if self.show_monster_info:
             self._draw_squad_roster()
@@ -1510,6 +1679,26 @@ class GameManager:
     def _menu_meta_rect(self) -> pygame.Rect:
         y = 500 if self.has_active_run else 425
         return pygame.Rect(510, y, 260, 55)
+
+    def _menu_tutorial_rect(self) -> pygame.Rect:
+        y = 575 if self.has_active_run else 500
+        return pygame.Rect(510, y, 260, 55)
+
+    @staticmethod
+    def _menu_control_mode_rect() -> pygame.Rect:
+        return pygame.Rect(18, 660, 270, 40)
+
+    @staticmethod
+    def _tutorial_back_rect() -> pygame.Rect:
+        return pygame.Rect(70, 640, 220, 48)
+
+    @staticmethod
+    def _tutorial_previous_rect() -> pygame.Rect:
+        return pygame.Rect(400, 640, 190, 48)
+
+    @staticmethod
+    def _tutorial_next_rect() -> pygame.Rect:
+        return pygame.Rect(690, 640, 240, 48)
 
     def _squad_choice_rect(self, index: int) -> pygame.Rect:
         count = max(1, len(self.monsters))
