@@ -8,6 +8,8 @@ browsers with Pygbag.
 The GitHub Pages build is deployed from the `main` branch by the workflow in
 `.github/workflows/deploy-pages.yml`.
 
+Play now: <https://orlielacerona.github.io/MonsterGameBeta/>
+
 ## Run locally
 
 For desktop:
