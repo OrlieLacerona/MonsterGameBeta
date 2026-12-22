@@ -1,0 +1,140 @@
+MONSTER GAME - MECHANICS AND SYSTEMS
+====================================
+
+PROJECT OVERVIEW
+----------------
+The game is a Pygame squad-combat roguelike. The main loop in main.py sends
+input events to GameManager, advances the game by frame time, draws the active
+screen, and updates the display.
+
+CONTENT
+-------
+- 47 defined monsters, each with a standard and a Legendary ability.
+- 94 defined abilities in total; 47 are Legendary-only.
+- Legendary forms have their own exclusive display names and abilities; standard
+  forms keep their ordinary names. This is a form/identity split, not extra
+  species added to the 47-monster roster.
+- Rarity determines stat multiplier, maximum level, inherited ability slots,
+  starting natural-ability tier, summon probability, and which display form
+  and natural ability is used. Stat multipliers apply to health, attack damage,
+  and attack speed.
+
+Starting chance (Star Cartography rank 0)
+Rarity       Chance    Stat multiplier   Max level   Slots   Ability tier
+Common       96.5%     1.00               10          1       1
+Uncommon      3.0%     1.35               15          2       1
+Rare          0.4%     1.80               20          3       2
+Epic          0.09%    2.50               25          4       2
+Legendary     0.01%    3.50               30          5       3
+
+Star Cartography has ten purchasable ranks. Even at rank 10, the profile is
+70% / 18% / 8% / 3% / 1%. Higher rarities also start with much stronger
+health, attack damage, attack speed, and ability tiers; the Legendary
+multiplier is 3.5 times Common before leveling or other upgrades.
+
+COMBAT
+------
+- Monsters automatically target the nearest living enemy.
+- Enemies pursue and attack the nearest living monster. Stun and root effects
+  can interrupt enemy movement or attacks.
+- Melee monsters close to contact and attack directly. Leveling increases
+  attack range; reaching a monster-specific threshold evolves a melee monster
+  into a ranged attacker that fires projectiles. The threshold is reachable
+  through normal leveling for every melee monster. Original ranged monsters
+  keep their ranged role.
+- Abilities have individual cooldowns per monster and ability. Most targeted
+  effects have a cast range; abilities explicitly designed as battlefield-wide
+  effects can reach all enemies. Charge, dash, and pounce abilities have
+  maximum travel distances.
+- A monster can be put to sleep from its inspection screen. It stops attacking,
+  walks to the arena center, then restores 3% of its maximum health per second.
+  Sleeping monsters remain valid enemy targets and can still be killed. They
+  can be woken from their inspection screen.
+- Ability tiers increase effect strength. Ordinary and Legendary-only
+  abilities use different damage and cooldown scaling; Legendary-only effects
+  receive a larger damage multiplier and shorter cooldown scaling. Legendary
+  signatures also add distinct mechanics such as chaining, execution, control,
+  lingering hazards, squad rallies, and healing fields; the beam-style
+  signatures were replaced with chain, lane-surge, execution, or flame-wall
+  effects. Dragon's Zenith is an expanding blast, not a beam.
+
+PROGRESSION AND SQUAD MANAGEMENT
+-------------------------------
+- A run starts with one monster and a base squad capacity of two. Banner of
+  Beginnings can add up to three starting allies. Warband Charter has three
+  ranks and raises the squad limit to five, one slot per rank.
+- Reaching an experience threshold opens three summon options; Scout's Eye
+  adds a fourth option.
+- A selected summon can be recruited, used to replace a squad member when
+  full, used to pass its natural ability to an eligible ally, or converted
+  into Essence. Each choice grants 5 base Essence; Salvager's Mark increases
+  that reward. Alchemist's Touch increases the Essence received from
+  conversions.
+- Inheritance is limited by the receiver's rarity-based slot capacity;
+  Inheritance Pockets add up to two slots.
+  Legendary-only abilities require a Legendary receiver. Duplicate abilities
+  are rejected; a full receiver can replace one of its inherited abilities.
+- Boss defeats set rarity guarantees for later summon choices. Defeating the
+  third boss awards 50 Essence.
+- Essence can level a monster and improve its stats, or upgrade an ability
+  from tier 1 to 2 or tier 2 to 3. Level-up restores the monster to full health.
+- Experience thresholds start at 55 and grow by 15% per level; normal enemies
+  grant 8 XP and bosses grant 32 XP.
+- Completing a run grants at least 1 Legacy Shard, plus 1 per full minute,
+  2 per boss defeated, 1 per 8 player levels, and any Legacy Tithe bonus.
+  Legacy Shards fund 32 permanent upgrades across four pages:
+  - Foundations: Chrono Spindle (optional 2x speed), Warband Charter (capacity),
+    Star Cartography (rarity odds), Banner of Beginnings (starting allies),
+    Veteran's Drill (new recruit levels), Heirloom Runes (ability tiers),
+    Inheritance Pockets (ability slots), and Scout's Eye (one extra choice).
+  - Squad Training: up to +25% attack damage, +25% health, +16% movement,
+    +20% attack range, +16% attack speed, +35% ability damage, 20% shorter
+    ability cooldowns, and 16% damage reduction.
+  - Run Economy & Survival: up to +40% healing received, 30 starting Essence,
+    +10 Essence per choice, +40% conversion value, +30 Essence per boss,
+    +5 Legacy Shards per run, +30% experience, and one once-per-run revival.
+  - Mythic Ascension: Epic/Legendary recruits gain up to five extra starting
+    levels; ability reach increases up to 32%; every ten kills can grant up to
+    10 Essence; bosses take up to 40% more damage; Legendary ability damage,
+    defense, and speed can be further improved; and Starfall Pity guarantees a
+    Legendary choice after nine consecutive level-up offers without one at max
+    rank.
+  The profile is saved in meta_progress.json beside the game files. Existing
+  shard balances and supported older upgrade keys are preserved on load.
+
+WAVES AND BOSSES
+----------------
+WaveManager increases enemy difficulty with an accelerating time curve and
+shortens the spawn interval over time. Regular enemies enter from the arena
+edges. Bosses are scheduled around the one-, two-, and three-minute milestones.
+The C debug key raises difficulty sharply and immediately adds enemies.
+
+SCREENS AND INPUT
+-----------------
+- Left-click and drag a monster to reposition it.
+- Right-click a monster to inspect its stats and abilities.
+- The menu can start/resume a run, start a fresh run, or open persistent meta
+  upgrades. The game-over screen also links to meta upgrades and a new run.
+- The collapsible Text options panel controls ability labels, monster names,
+  the squad information box, the DPS display, and 1x/2x game speed. 2x speed
+  remains locked until Chrono Spindle is purchased.
+- Monster names and melee/ranged roles appear above units when name labels
+  are enabled. Inspection shows each ability's description and tier.
+- The optional DPS readout averages damage dealt over a rolling five seconds.
+- R starts a new run; Escape returns to the menu.
+- V creates a fully upgraded Legendary debug squad with one member per
+  currently unlocked squad slot.
+- X sets a late-game experience preview level.
+- C increases difficulty for testing.
+- The game-over screen reports the Legacy Shards earned.
+
+SOURCE OF TRUTH
+---------------
+Runtime definitions live in data/definitions.py. GameManager coordinates
+screens and progression; CombatSystem handles attacks and projectiles;
+AbilitySystem applies ability effects; WaveManager handles enemies and bosses;
+SummoningSystem rolls choices; InheritanceSystem validates ability transfers;
+EssenceSystem handles run currency; MetaProgression saves permanent upgrades;
+ExperienceSystem tracks levels.
+
+There is currently no added audio or music system in the game.

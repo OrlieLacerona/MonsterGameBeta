@@ -1,0 +1,351 @@
+MONSTER GAME - ABILITIES AND DESCRIPTIONS
+=========================================
+
+Current catalog: 94 abilities across 47 monsters.
+Base cooldowns are shown before runtime rarity scaling.
+Legendary forms use their own Legendary-only display names; no new species
+were added to the roster.
+Meta progression can further increase ability damage, shorten cooldowns, and
+strengthen healing received by the squad.
+
+STANDARD ABILITIES
+------------------
+
+Fireball [Targeted damage; base cooldown 3.5s]
+  Fires a damaging projectile.
+
+Healing Aura [Healing; base cooldown 5s]
+  Heals nearby squadmates.
+
+Lightning Strike [Targeted damage; base cooldown 4s]
+  Strikes the nearest enemy.
+
+Poison Cloud [Targeted damage; base cooldown 6s]
+  Deals damage over a short area.
+
+Stone Guard [Defense; base cooldown 8s]
+  Temporarily strengthens the caster.
+
+Frost Nova [Freezing area attack; base cooldown 6s]
+  Freezes and damages nearby enemies.
+
+Arcane Lance [Piercing beam; base cooldown 3.8s]
+  Fires a piercing beam through enemies.
+
+Healing Rain [Area healing; base cooldown 9s]
+  Gradually heals the squad in a wide area.
+
+Root Snare [Root and control; base cooldown 5.5s]
+  Roots a group of enemies in place.
+
+Thorn Volley [Projectile volley; base cooldown 4s]
+  Fires a fan of piercing thorns.
+
+Echo Shot [Multi-target strikes; base cooldown 4.8s]
+  Strikes several foes with quick arcane echoes.
+
+Solar Pulse [Repeated area waves; base cooldown 7s]
+  Releases several radiant waves of damage.
+
+Foxfire Pounce [Pounce / contact; base cooldown 5.2s]
+  Leaps to the nearest foe and lands a pouncing foxfire strike.
+
+Bramble Bloom [Area burst; base cooldown 6s]
+  Explodes into brambles around a nearby enemy.
+
+Thunderclap Charge [Charge / contact; base cooldown 6s]
+  Charges into a foe, then releases a close-range shockwave.
+
+Magma Shell [Squad defense; base cooldown 8s]
+  Wraps the squad in a brief protective shell.
+
+Wispfire Flicker [Multi-target volley; base cooldown 4.8s]
+  Sends quick wisps of flame into several foes.
+
+Ironbark Bulwark [Squad defense; base cooldown 8.5s]
+  Raises a tough, squad-wide defensive ward.
+
+Tidal Mend [Squad healing; base cooldown 6.5s]
+  Restores squad health with a cool tide of energy.
+
+Sporeburst Bloom [Area burst; base cooldown 6s]
+  Detonates a cloud of spores around a target.
+
+Dune Eruption [Ground burst; base cooldown 5.8s]
+  Bursts from the ground in a ring of sand and stone.
+
+Winterglass Lance [Piercing beam; base cooldown 4.5s]
+  Pierces a line of foes with frozen light.
+
+Crystal Carapace [Squad defense; base cooldown 8s]
+  Gives the squad a protective crystal guard.
+
+Skyshard Barrage [Multi-target volley; base cooldown 5s]
+  Rains bright shards onto several enemies.
+
+Deepcurrent Arc [Piercing beam; base cooldown 4.7s]
+  Sweeps a piercing arc of deep-sea energy through foes.
+
+Chromatic Spiral [Multi-target volley; base cooldown 5s]
+  Unleashes a spiral of colorful strikes at several foes.
+
+Moonpearl Grace [Squad healing; base cooldown 6.5s]
+  Mends the squad with soothing moonlight.
+
+Marshrot Grasp [Root / control; base cooldown 6s]
+  Binds nearby foes in a clinging bog.
+
+Gaze of Stillness [Root / control; base cooldown 6.5s]
+  Freezes a cluster of enemies with a chilling stare.
+
+Startrail Dash [Dash / contact; base cooldown 5s]
+  Dashes through foes in a star-bright streak.
+
+Permafrost Roar [Area attack; base cooldown 6.5s]
+  Stuns and damages foes with a freezing roar.
+
+Rift Slice [Piercing beam; base cooldown 4.6s]
+  Cuts through a line of enemies with rift energy.
+
+Briarstorm Volley [Multi-target volley; base cooldown 4.8s]
+  Fires thorny projectiles into several enemies.
+
+Sunflare Judgment [Area burst; base cooldown 6.2s]
+  Blasts a target area with a flare of sunlight.
+
+Cyclone Sting [Contact attack; base cooldown 5.2s]
+  Closes in and stings one foe with a spinning strike.
+
+Mirequake [Ground burst; base cooldown 5.8s]
+  Shakes the nearby ground and damages surrounding foes.
+
+Honeyed Fury [Contact attack; base cooldown 5s]
+  Punches one nearby foe with honey-bright force.
+
+Aurora Benediction [Squad healing; base cooldown 6.5s]
+  Heals the squad beneath a gentle aurora.
+
+Nightshade Hex [Root / control; base cooldown 6.5s]
+  Hexes and roots a group of nearby enemies.
+
+Whirlpool Rush [Charge / contact; base cooldown 6.2s]
+  Rushes into a foe and bursts into a small whirlpool.
+
+Basalt Aegis [Squad defense; base cooldown 8s]
+  Hardens the squad with a layer of basalt armor.
+
+Saffron Cyclone [Battlefield-wide storm; base cooldown 7s]
+  Calls a storm of golden wind down on every enemy.
+
+Mirror Image Barrage [Multi-target volley; base cooldown 5.2s]
+  Creates reflected copies that strike several foes.
+
+Coral Bastion [Squad defense; base cooldown 8s]
+  Raises a coral shield around the squad.
+
+Pollenburst [Area burst; base cooldown 5.8s]
+  Bursts a cloud of golden pollen around a target.
+
+Cavernous Breath [Piercing beam; base cooldown 4.8s]
+  Scorches a long line of foes with a cave-wyvern blast.
+
+Starfall Palm [Contact attack; base cooldown 5.5s]
+  Closes to striking distance and lands a star-bright palm hit.
+
+LEGENDARY-ONLY ABILITIES
+------------------------
+
+Eclipse of Ages [Battlefield-wide damage; base cooldown 12s]
+  Blasts every enemy on the battlefield.
+
+Inferno Meteorfall [Meteor barrage; base cooldown 5.5s]
+  Drops a barrage of explosive meteors.
+
+Tempest Requiem [Chained lightning; base cooldown 4s]
+  Chains lightning through a crowd of enemies.
+
+Aegis of Ruin [Shield and shockwave; base cooldown 7s]
+  Shields the squad and erupts in a damaging shockwave.
+
+Blood Moon Feast [Damage and healing; base cooldown 4.5s]
+  Drains a foe and restores the squad's health.
+
+Orbiting Blades [Orbiting melee damage; base cooldown 7.5s]
+  Summons spinning blades that repeatedly strike nearby foes.
+
+Gravity Well [Pull and damage over time; base cooldown 8.5s]
+  Pulls enemies inward and damages them over time.
+
+Rift Tempest [Battlefield-wide storm; base cooldown 9s]
+  Opens rifts that strike every enemy with storm bolts.
+
+Phoenix Rebirth [Squad healing and shield; base cooldown 14s]
+  Restores and shields the entire squad in a burst of flame.
+
+Void Singularity [Pull and area damage; base cooldown 12s]
+  Creates a massive void that drags in and crushes enemies.
+
+Dragon's Zenith [Expanding fire blast; base cooldown 8s]
+  Slams a blazing crown into the target area, blasting foes outward and leaving them burning.
+
+Thousand Thorn Reign [Multi-target volley; base cooldown 7.5s]
+  Overwhelms several foes with a storm of colossal thorns.
+
+Prismatic Cataclysm [Stunning crystal burst; base cooldown 8s]
+  Detonates a crystal blast that stuns the enemies it catches.
+
+Caldera Eternal [Magma eruption and burn; base cooldown 8s]
+  Erupts beneath the squad and brands nearby foes with lingering magma.
+
+Astral Lanternfall [Delayed star-meteors; base cooldown 9s]
+  Marks distant foes, then rains delayed star-meteors onto them.
+
+Adamantine Citadel [Squad ward and rally; base cooldown 13s]
+  Shields the squad and rallies its attack power.
+
+Mycelium Apocalypse [Spore field and root; base cooldown 9s]
+  Roots a cluster in a living spore bloom that keeps poisoning them.
+
+Dune Sea Devourer [Sand sink; base cooldown 8s]
+  Drags a wide enemy cluster into a crushing sand sink.
+
+Glacial Nightfall [Freezing area attack; base cooldown 9s]
+  Freezes nearby enemies in place beneath a falling glacier.
+
+Gemstone Worldguard [Squad ward and healing; base cooldown 13s]
+  Shields the squad and restores a portion of its health.
+
+Azure Starfire [Cascading starfire beam; base cooldown 6.5s]
+  Pierces enemy ranks, then detonates each strike in a cascading starburst.
+
+Abyssal Supercoil [Chained lightning; base cooldown 9s]
+  Chains abyssal lightning from foe to foe, stunning every link.
+
+Crown of a Thousand Blades [Volley and orbiting blades; base cooldown 8s]
+  Hurls a blade storm, then surrounds its caster with orbiting blades.
+
+Prismatic Serpent's Crown [Ricocheting chain; base cooldown 7.5s]
+  Splits into a chromatic serpent that ricochets between enemies.
+
+Pearlescent Rebirth [Squad healing and shield; base cooldown 14s]
+  Heals the squad and wraps each ally in a pearl barrier.
+
+Rotmaw Deluge [Poison pools and roots; base cooldown 9s]
+  Roots foes in several lingering pools of toxic bog water.
+
+Solar Crownfall [Repeated area waves; base cooldown 9s]
+  Pounds a target zone with several expanding solar pulses.
+
+Gorgon Eclipse [Petrifying area attack; base cooldown 9s]
+  Petrifies a nearby enemy cluster with a basilisk eclipse.
+
+Cometfall Stampede [Charge and aftershock; base cooldown 8.5s]
+  Charges like a blazing comet, then blasts and scatters nearby foes.
+
+Nightspire Doom [Area burst and execution; base cooldown 8s]
+  Detonates a dark burst that finishes weakened foes.
+
+Everfrost Avalanche [Freezing avalanche; base cooldown 8.5s]
+  Sends a freezing avalanche rolling out from the target.
+
+Rift Tide Collapse [Rift well and burst; base cooldown 8.5s]
+  Pulls enemies into a collapsing rift that keeps crushing them.
+
+Briarworld Entanglement [Root and briar lash; base cooldown 9s]
+  Roots a cluster and lashes them with a second wave of briars.
+
+Phoenix Crown Ascendant [Squad healing and rally; base cooldown 14s]
+  Restores squad health and rallies the survivors with phoenix fire.
+
+Spectrum Collapse [Volley and crystal shatter; base cooldown 8s]
+  Bombards several foes; each impact fractures into nearby shards.
+
+Tempest Crown Sting [Volley and stun; base cooldown 8s]
+  Strikes several foes and stuns them with chaining lightning.
+
+Unbreakable Fury [Squad ward and rally; base cooldown 12s]
+  Covers the squad in a ward and empowers its attacks.
+
+Aurora of Renewal [Healing field; base cooldown 14s]
+  Restores the squad and leaves a brief field of healing aurora.
+
+Eternal Night Garden [Root and poison fields; base cooldown 9s]
+  Roots foes among several lingering patches of nightblooms.
+
+Celestial Koi Torrent [Wide water surge; base cooldown 7.5s]
+  Surges through a broad lane, sweeping enemies away in a celestial tide.
+
+Mountainheart Cataclysm [Earthquake and knockback; base cooldown 8.5s]
+  Shatters the ground, stunning and scattering nearby foes.
+
+Genie's Infinite Storm [Elemental storm; base cooldown 9s]
+  Strikes every foe with a random mix of fire, frost, and wind.
+
+Mirror Realm Execution [Weak-point execution; base cooldown 7.5s]
+  Mirrored assassins strike the weakest foes and execute the nearly defeated.
+
+Tidewall of Eternity [Squad ward and knockback; base cooldown 13s]
+  Shields allies while a sweeping tidewall blasts enemies away.
+
+Bloomquake Blessing [Squad healing and area damage; base cooldown 14s]
+  Heals the squad as a bloomquake damages nearby foes.
+
+Abyssal Dragonflame [Flame wall and burn; base cooldown 7.5s]
+  Raises a broad wall of abyssal fire that leaves every caught foe burning.
+
+Thousand Suns Palm [Contact-area attack; base cooldown 10s]
+  Detonates a radiant burst around a close-range palm strike.
+
+MONSTER ABILITY ASSIGNMENTS
+---------------------------
+Each monster has a standard ability and a separate Legendary ability.
+Each line lists the standard display name, its Legendary-only form name,
+then the associated abilities.
+
+Forest Golem → Elderroot Colossus: Healing Aura / Legendary: Eclipse of Ages
+Fire Slime → Cinderstar Monarch: Fireball / Legendary: Dragon's Zenith
+Storm Bird → Tempest Crownwing: Lightning Strike / Legendary: Rift Tempest
+Stone Beetle → Obsidian Rampart: Stone Guard / Legendary: Aegis of Ruin
+Venom Toad → Bloodmoon Toad: Poison Cloud / Legendary: Blood Moon Feast
+Ember Fox → Inferno Kitsune: Foxfire Pounce / Legendary: Inferno Meteorfall
+Glacier Lynx → Frostfang Regent: Frost Nova / Legendary: Tempest Requiem
+Thorn Stag → Thousandbriar Hart: Bramble Bloom / Legendary: Thousand Thorn Reign
+Crystal Moth → Prism Oracle: Arcane Lance / Legendary: Prismatic Cataclysm
+Thunder Ram → Stormbreaker Ram: Thunderclap Charge / Legendary: Orbiting Blades
+Magma Turtle → Caldera Shell Sovereign: Magma Shell / Legendary: Caldera Eternal
+Lantern Wisp → Astral Lanternkeeper: Wispfire Flicker / Legendary: Astral Lanternfall
+Iron Pangolin → Adamantine Bastion: Ironbark Bulwark / Legendary: Adamantine Citadel
+Moon Jelly → Voidlight Sovereign: Tidal Mend / Legendary: Void Singularity
+Spore Shaman → Mycelium Archsage: Sporeburst Bloom / Legendary: Mycelium Apocalypse
+Sand Wyrm → Dunesea Devourer: Dune Eruption / Legendary: Dune Sea Devourer
+Frost Owl → Glacial Nightseer: Winterglass Lance / Legendary: Glacial Nightfall
+Quartz Crab → Quartzheart Juggernaut: Crystal Carapace / Legendary: Gemstone Worldguard
+Blue Drake → Azure Starfire Drake: Skyshard Barrage / Legendary: Azure Starfire
+Bloom Sprite → Phoenix Ascendant: Healing Rain / Legendary: Phoenix Rebirth
+Star Eel → Hadopelagic Coilking: Deepcurrent Arc / Legendary: Abyssal Supercoil
+Cactus Mantis → Crownblade Mantis: Thorn Volley / Legendary: Crown of a Thousand Blades
+Ribbon Drake → Prismatic Serpent Sovereign: Chromatic Spiral / Legendary: Prismatic Serpent's Crown
+Fox Spirit → Pearlescent Kitsune: Moonpearl Grace / Legendary: Pearlescent Rebirth
+Bog Hydra → Rotmaw Hydra: Marshrot Grasp / Legendary: Rotmaw Deluge
+Sun Beetle → Solar Crownfall Scarab: Solar Pulse / Legendary: Solar Crownfall
+Violet Basilisk → Ebon Basilisk Sovereign: Gaze of Stillness / Legendary: Gorgon Eclipse
+Comet Hare → Cometfall Starchaser: Startrail Dash / Legendary: Cometfall Stampede
+Dusk Gargoyle → Nightspire Gargoyle: Root Snare / Legendary: Nightspire Doom
+Rimeback Yak → Everfrost Yak: Permafrost Roar / Legendary: Everfrost Avalanche
+Sky Ray → Rift Tide Leviathan: Rift Slice / Legendary: Rift Tide Collapse
+Briarcat → Briarworld Prowler: Briarstorm Volley / Legendary: Briarworld Entanglement
+Firebird → Pyre Seraph: Sunflare Judgment / Legendary: Phoenix Crown Ascendant
+Crystal Deer → Spectrum Stag: Echo Shot / Legendary: Spectrum Collapse
+Gale Scorpion → Tempest Sting Scorpion: Cyclone Sting / Legendary: Tempest Crown Sting
+Marsh Colossus → Mountainheart Colossus: Mirequake / Legendary: Gravity Well
+Honey Badger → Unbreakable Badger: Honeyed Fury / Legendary: Unbreakable Fury
+Aurora Finch → Dawnfeather Phoenix: Aurora Benediction / Legendary: Aurora of Renewal
+Bog Witch → Eternal Night Witch: Nightshade Hex / Legendary: Eternal Night Garden
+Feral Koi → Heavenstream Koi: Whirlpool Rush / Legendary: Celestial Koi Torrent
+Stone Giant → Basalt Titan: Basalt Aegis / Legendary: Mountainheart Cataclysm
+Sand Spirit → Saffron Djinn: Saffron Cyclone / Legendary: Genie's Infinite Storm
+Mirror Fox → Mirror Realm Fox: Mirror Image Barrage / Legendary: Mirror Realm Execution
+Coral Knight → Tidewall Knight: Coral Bastion / Legendary: Tidewall of Eternity
+Pollen Bear → Bloomquake Bear: Pollenburst / Legendary: Bloomquake Blessing
+Cave Lizard → Abyssal Wyvern: Cavernous Breath / Legendary: Abyssal Dragonflame
+Bird Monk → Starling Monk: Starfall Palm / Legendary: Thousand Suns Palm

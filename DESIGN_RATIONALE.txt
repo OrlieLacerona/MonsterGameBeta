@@ -1,0 +1,97 @@
+MONSTER GAME - DESIGN RATIONALE
+===============================
+
+MONSTER IDENTITY
+----------------
+Each monster is assigned a distinct standard ability and a distinct
+Legendary ability. This gives the roster more variety than simply increasing
+the number of monsters, and lets a player choose allies by play style.
+Standard and Legendary forms now use different display names, keeping
+Legendary identities distinct in summon choices and squad labels without
+inflating the underlying roster.
+
+RARITY SHOULD MATTER
+--------------------
+Legendary is intentionally exceptionally rare and receives 3.5 times the
+Common health, attack damage, and attack speed, a tier-3 ability immediately,
+more levels, more inheritance capacity, and exclusive abilities. Every step
+up in rarity is a substantial power jump rather than a small stat nudge. The strongest effects
+are reserved for Legendary monsters so their rarity has a clear gameplay
+meaning. Standard abilities were toned down after they felt too dominant;
+Legendary effects were strengthened and given different mechanics, not just
+larger numbers or another straight beam. The signature set includes chaining,
+execution, displacement, lingering hazards, squad rallies, and multi-stage
+area effects.
+
+MELEE MUST REACH ITS TARGET
+--------------------------
+Calling an attack "melee" while letting the monster fire at a distance made
+the role unclear and weak. Melee units now close the gap and attack at contact
+range. Their health, damage, speed, and movement support the risks of getting
+close. Ranged units retain projectiles, but shorter ranges keep them engaged
+with the battlefield instead of attacking from excessive distance.
+As a melee monster levels its range, it can eventually evolve into a ranged
+attacker, making investment in a frontliner useful beyond contact combat.
+
+ABILITIES NEED RULES, NOT JUST NAMES
+-----------------------------------
+Descriptions tell players what a choice is expected to do. Runtime range
+checks prevent ordinary targeted abilities from affecting distant enemies.
+Movement abilities have travel limits, while global abilities remain global
+only when their design calls for it. Cooldowns, tiers, and rarity scaling
+provide additional balance controls. Azure Starfire pierces a line and causes
+each struck enemy to trigger a limited cascading starburst, rather than
+behaving like an ordinary beam.
+
+PRESERVE PLAYER CONTROL AND READABILITY
+---------------------------------------
+Recruitment, replacement, inheritance, and Essence conversion give summon
+choices useful outcomes even when the squad is full or the offered monster
+does not fit. The Text options panel lets players hide labels and the squad
+information box to reclaim gameplay space, and separately toggle DPS and
+2x speed after it is unlocked. On-field name and role labels, plus descriptions
+in monster inspection, make combat and ability choices easier to read. The V
+shortcut makes late-game content quick to inspect without changing ordinary
+progression.
+
+PROGRESSION SHOULD EARN ITS POWER
+---------------------------------
+Summons start with very low high-rarity odds, XP thresholds rise more steadily,
+and enemies grow stronger and arrive more often over time. Legacy Shards buy
+upgrades across four pages instead of only a few isolated unlocks. Players
+can improve rarity odds, starting formation, recruits, inherited abilities,
+combat stats, healing, Essence, experience, and survival, alongside the 2x
+speed unlock and squad capacity. High-impact stat bonuses are individually
+small and rank-limited for ordinary units, while the Mythic Ascension page
+provides deep late-game investment in rare and Legendary monsters. Starting
+rarity odds are lower still, and Starfall Pity is a costly long-term path
+rather than a free shortcut to Legendary units. A melee monster's growing
+range eventually unlocks projectile attacks, giving melee investments a
+longer-term payoff.
+
+RECOVERY HAS A COST
+-------------------
+Sleeping lets an injured monster recover without removing it from danger. It
+must walk to the arena center and stop attacking before healing begins, while
+enemies continue to target and damage it. This makes recovery a tactical risk
+that players can choose and cancel, not a free pause or instant heal.
+
+PRUNE FOR CLARITY
+-----------------
+Repeated or lackluster content was pruned so new additions would contribute
+distinct effects instead of inflating the catalog. The objective is a roster
+where each ability's description, range, and actual combat behavior agree.
+
+AUDIO WAS REMOVED BY REQUEST
+----------------------------
+Music and sound effects were experimented with, but the user later asked to
+remove everything related to them and return the game to its previous
+no-audio state. The audio code and bundled audio assets were removed rather
+than left disabled, so the current game has no project-level audio system,
+audio assets, or audio settings.
+
+DOCUMENTATION PURPOSES
+---------------------
+ABILITIES.txt is the current ability reference. DEVELOPMENT_JOURNEY.txt
+records how the design evolved. MECHANICS_AND_SYSTEMS.txt documents the
+current runtime rules. This file records the reasoning behind those choices.

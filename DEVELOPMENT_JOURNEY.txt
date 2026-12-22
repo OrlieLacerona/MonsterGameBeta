@@ -1,0 +1,102 @@
+MONSTER GAME - DEVELOPMENT JOURNEY
+=================================
+
+This is a conversational development log, not a dated release history. It
+records the major directions and iterations requested while building the game.
+
+1. ABILITIES BECOME GAMEPLAY
+   The initial focus was making abilities produce real combat effects and
+   giving them names so players could tell them apart.
+
+2. EXPAND AND DIFFERENTIATE THE ROSTER
+   More monsters and abilities were added. Repeated or shared monster skills
+   were later replaced with monster-specific standard and Legendary abilities.
+   Orbiting Blades was revisited after feedback that it did not compete well
+   with other allies.
+
+3. ESTABLISH RARITY IDENTITY
+   Powerful abilities, including Gravity Well, became Legendary-exclusive.
+   Legendary effects were strengthened so the rarity felt meaningfully more
+   powerful than ordinary abilities.
+
+4. MAKE CHOICES LEGIBLE
+   Ability descriptions were added to summon choices so players could
+   understand what a monster would do before recruiting it. ABILITIES.txt was
+   created as a separate reference to the catalog.
+
+5. SUPPORT TESTING AND SQUAD GROWTH
+   A debug shortcut was added to create a fully leveled Legendary squad with
+   upgraded abilities. Normal progression also gained summoning choices,
+   recruiting or replacing squad members, inheriting abilities, converting
+   a summon into Essence, and upgrading monsters and abilities.
+
+6. PRUNE REPETITIVE CONTENT
+   The roster and ability list were reviewed to remove content considered
+   repetitive, uncreative, or too weak. The focus shifted from quantity to
+   distinct monster identities and effects.
+
+7. REBALANCE STANDARD ABILITIES
+   Standard abilities were toned down so their effects would not overshadow
+   monster attacks and progression. Legendary abilities remained stronger.
+
+8. MAKE MELEE A REAL ROLE
+   Melee was clarified to mean closing distance and fighting at contact range,
+   rather than firing from a shorter distance. Melee monsters chase enemies
+   and attack directly; their durability and other stats were adjusted so
+   engaging up close was viable.
+
+9. CONTROL RANGE AND READABILITY
+   Ranged attack distances were reduced, targeted abilities were given
+   appropriate cast limits, and movement/contact abilities received bounded
+   travel. Battlefield-wide effects remain intentionally global. The
+   collapsible Text options panel gained ways to hide ability text, monster
+   names, and the squad information box.
+
+10. AUDIO EXPERIMENT AND REVERT
+    Music and sound effects were prototyped, including generated tones and
+    recorded audio. After review, the user asked to remove all sound and music
+    work. That implementation and its bundled assets have been removed; the
+    current game is back to having no added music or sound-effects system.
+
+11. BUILD A STRONGER PROGRESSION LOOP
+    A real menu now leads into runs and persistent Legacy Shard upgrades.
+    Summon choices grant Essence regardless of whether the player recruits,
+    replaces, inherits, or converts. Duplicate inherited abilities are
+    blocked, while full slots can replace an existing inherited ability.
+    Monster inspection and battlefield labels identify ability descriptions
+    and melee/ranged roles; melee units can evolve into ranged attackers as
+    their attack range grows. A rolling DPS display and an optional 2x speed
+    setting support combat readability and pacing. XP levels take longer, and
+    enemy strength rises more sharply. Azure Starfire was redesigned as a
+    cascading starburst attack.
+
+12. MAKE META AND LEGENDARY FORMS DISTINCT
+    The starting squad cap was reduced to two. Legacy upgrades now unlock 2x
+    speed, expand squad capacity up to five, improve rarity odds, and offer
+    a larger selection of upgrades. Twenty-four upgrades are organized into
+    Foundations, Squad Training, and Run Economy & Survival, including both
+    unique systems and restrained stat increases.
+    Legendary forms have separate names, and their signatures use more than
+    straight beams: examples include ricocheting chains, moving water lanes,
+    mirror executions, fire walls, meteor marks, and area effects with control
+    or lingering damage.
+
+13. MAKE RARITY FEEL LEGENDARY
+    New profiles now have a 96.5% Common chance and a 0.01% Legendary chance.
+    Rarity steps sharply increase health, attack damage, attack speed, and
+    starting ability tier; Legendary monsters begin with a 3.5x stat multiplier
+    and a tier-3 signature. Eight more persistent upgrades form a Mythic
+    Ascension page, including elite training, wider ability reach, boss damage,
+    and a Legendary pity system.
+
+14. ADD RISKY RECOVERY
+    Monster inspection gained a sleep control. A resting monster walks to the
+    arena center, stops attacking, and gradually heals, but remains vulnerable
+    to enemy attacks until the player wakes it.
+
+CURRENT CONTENT SNAPSHOT
+------------------------
+The current definitions contain 47 monsters and 94 abilities. Each monster
+has a standard ability and a separate Legendary ability; 47 abilities are
+marked Legendary-only. Legendary forms have their own display identities but
+do not add entries to the roster. See ABILITIES.txt for the current full list.

@@ -1,0 +1,22 @@
+from pathlib import Path
+
+
+WINDOW_WIDTH = 1280
+WINDOW_HEIGHT = 720
+FPS = 60
+TITLE = "Monster Squad - Phase 1"
+
+ARENA_MARGIN = 24
+BACKGROUND_COLOR = (24, 34, 30)
+GRID_COLOR = (42, 54, 48)
+TEXT_COLOR = (238, 242, 233)
+HEALTH_GOOD = (86, 204, 112)
+HEALTH_BAD = (230, 95, 95)
+
+MONSTER_COLOR = (82, 183, 136)
+MONSTER_OUTLINE = (30, 70, 55)
+ENEMY_COLOR = (206, 92, 92)
+ENEMY_OUTLINE = (90, 42, 42)
+PROJECTILE_COLOR = (250, 214, 92)
+
+ASSET_DIR = Path(__file__).resolve().parent / "assets"
