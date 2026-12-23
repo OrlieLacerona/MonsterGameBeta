@@ -5,3 +5,4 @@ __pycache__/
 build/
 dist/
 meta_progress.json
+encyclopedia_progress.json

@@ -65,9 +65,38 @@ speed unlock and squad capacity. High-impact stat bonuses are individually
 small and rank-limited for ordinary units, while the Mythic Ascension page
 provides deep late-game investment in rare and Legendary monsters. Starting
 rarity odds are lower still, and Starfall Pity is a costly long-term path
-rather than a free shortcut to Legendary units. A melee monster's growing
-range eventually unlocks projectile attacks, giving melee investments a
-longer-term payoff.
+than a free shortcut to Legendary units. Meta upgrades now provide stronger
+permanent gains to rarity odds, starting levels, combat stats, economy, and
+Legendary specialization. Rarity never increases simply because a run lasts
+longer; it remains tied to deliberate meta investments. A melee monster's
+growing range eventually unlocks projectile attacks, giving melee investments
+a longer-term payoff.
+
+DIFFICULTY SHOULD BUILD CONTINUOUSLY
+------------------------------------
+Regular enemies now enter sooner and carry meaningfully higher health and
+damage. Spawn pressure, late-game scaling, boss stats, and boss escalation
+rise together so the run becomes harder instead of simply adding a few large
+late-game spikes. The difficulty keeps a manageable start, but rewards defensive
+play and efficient ability upgrades throughout the run.
+
+MELEE UNITS HAVE DISTINCT FRONTLINE STRENGTH
+---------------------------------------------
+Melee monsters are no longer weaker trade-offs for avoiding ranged positioning.
+They receive stronger bulk, damage, movement, recovery, innate damage reduction,
+and a cleave hit that makes contact attacks valuable even in crowded fights.
+
+TUTORIAL RUNS USE NORMAL RULES
+-----------------------------
+The optional tutorial teaches controls and menus but starts with the same
+Essence, monsters, meta upgrades, difficulty, and progression rules as a normal
+run. It does not grant test resources or remove combat pressure.
+
+STARTING PARTY IS LOCKED BETWEEN GAME OVERS
+-------------------------------------------
+Restarting, replaying, or returning to the menu without finishing a run keeps
+the same starting monsters. A new party is selected only after the run reaches
+game over, preventing replay spam from rerolling for a favored opening squad.
 
 RECOVERY HAS A COST
 -------------------

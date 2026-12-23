@@ -24,9 +24,8 @@ records the major directions and iterations requested while building the game.
    understand what a monster would do before recruiting it. ABILITIES.txt was
    created as a separate reference to the catalog.
 
-5. SUPPORT TESTING AND SQUAD GROWTH
-   A debug shortcut was added to create a fully leveled Legendary squad with
-   upgraded abilities. Normal progression also gained summoning choices,
+5. SUPPORT SQUAD GROWTH
+   Normal progression gained summoning choices,
    recruiting or replacing squad members, inheriting abilities, converting
    a summon into Essence, and upgrading monsters and abilities.
 

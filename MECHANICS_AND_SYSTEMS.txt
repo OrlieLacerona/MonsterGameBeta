@@ -41,7 +41,9 @@ COMBAT
   attack range; reaching a monster-specific threshold evolves a melee monster
   into a ranged attacker that fires projectiles. The threshold is reachable
   through normal leveling for every melee monster. Original ranged monsters
-  keep their ranged role.
+  keep their ranged role. Melee monsters have stronger HP, damage, attack
+  speed, movement, passive recovery, and 8% innate damage reduction. Their
+  attacks also cleave 35% damage into one nearby enemy.
 - Abilities have individual cooldowns per monster and ability. Most targeted
   effects have a cast range; abilities explicitly designed as battlefield-wide
   effects can reach all enemies. Charge, dash, and pounce abilities have
@@ -87,27 +89,63 @@ PROGRESSION AND SQUAD MANAGEMENT
     Star Cartography (rarity odds), Banner of Beginnings (starting allies),
     Veteran's Drill (new recruit levels), Heirloom Runes (ability tiers),
     Inheritance Pockets (ability slots), and Scout's Eye (one extra choice).
-  - Squad Training: up to +25% attack damage, +25% health, +16% movement,
-    +20% attack range, +16% attack speed, +35% ability damage, 20% shorter
-    ability cooldowns, and 16% damage reduction.
-  - Run Economy & Survival: up to +40% healing received, 30 starting Essence,
-    +10 Essence per choice, +40% conversion value, +30 Essence per boss,
-    +5 Legacy Shards per run, +30% experience, and one once-per-run revival.
-  - Mythic Ascension: Epic/Legendary recruits gain up to five extra starting
-    levels; ability reach increases up to 32%; every ten kills can grant up to
-    10 Essence; bosses take up to 40% more damage; Legendary ability damage,
-    defense, and speed can be further improved; and Starfall Pity guarantees a
-    Legendary choice after nine consecutive level-up offers without one at max
-    rank.
+  - Squad Training: up to +40% attack damage, +35% health, +24% movement,
+    +32% attack range, +24% attack speed, +40% ability damage, 28% shorter
+    ability cooldowns, and 24% damage reduction.
+  - Run Economy & Survival: up to +60% healing received, 60 starting Essence,
+    +10 Essence per choice, +80% conversion value, +50 Essence per boss,
+    stronger run-end Legacy Shards, +50% experience, and one once-per-run revival.
+  - Mythic Ascension: Epic/Legendary recruits gain up to ten extra starting
+    levels; ability reach increases up to 48%; every ten kills can grant up to
+    20 Essence; bosses take up to 60% more damage; Legendary ability damage,
+    defense, and speed can be further improved; and stronger Starfall Pity
+    guarantees a Legendary choice after only five consecutive dry offers at max rank.
   The profile is saved in meta_progress.json beside the game files. Existing
   shard balances and supported older upgrade keys are preserved on load.
 
+  REPLAY STARTING PARTY
+  ---------------------
+  The opening party is locked for each run attempt. Restarting from the menu,
+  pressing R, or starting another run without reaching game over keeps the same
+  opening monsters. The next party is rerolled only after the current run ends
+  in game over.
+
+  ENCYCLOPEDIA
+  ------------
+  The main menu Enemy Encyclopedia lists enemy variants. Killing
+  enemy variants raises persistent discovery counts; Standard enemies need 10
+  kills, special variants need 5, and each boss role needs 1 kill. Unknown entries
+  remain hidden until their unlock requirement is met. The encyclopedia save is
+  included in both desktop and browser progress resets.
+
 WAVES AND BOSSES
 ----------------
-WaveManager increases enemy difficulty with an accelerating time curve and
-shortens the spawn interval over time. Regular enemies enter from the arena
-edges. Bosses are scheduled around the one-, two-, and three-minute milestones.
-The C debug key raises difficulty sharply and immediately adds enemies.
+WaveManager increases enemy health and damage with a stronger mid-game ramp and
+a severe post-five-minute late-game curve. Regular enemy spawn batches and population limits
+grow over time, capping at 120 active regular enemies for extreme late-game
+overwhelm. Regular enemies enter from the arena edges.
+Bosses are scheduled around the one-, two-, and three-minute milestones.
+Each boss role is distinct: the Rift Ravager gains pursuit speed and activates
+Hunt phases, the Iron Warden casts close-range shock pulses, and the Doom
+Tyrant casts larger battlefield pulses. Bosses also accumulate pursuit speed
+over time and faster when wounded.
+Special regular enemies have unique silhouettes and labels: Elite enemies wear
+gold crowns, Skirmishers are cyan diamonds, Bulwarks are orange armored plates,
+and Hexcasters are purple hexagons.
+Chain Hunters are orange cross-shaped predators that appear after 60 seconds.
+Up to three can be present early, five from 5 minutes, and eight after 10
+minutes. They lock onto dragged or isolated monsters, chain-mark them, damage
+and pull them closer, and briefly mark their movement.
+Hexcasters curse nearby monsters with a purple rune for 2.5 seconds. Cursed
+monsters cannot be picked up or dragged until the curse expires.
+Control Anchors are green diamond-armoured enemies that resist 65% of stun and
+root duration and 70% of gravity or pull displacement.
+After the 1-, 2-, and 3-minute introductory bosses, recurring bosses continue
+to arrive every 90 seconds. Each recurring cycle rotates through the Ravager,
+Warden, and Tyrant roles and scales stronger as the run continues.
+The Apex Protocol upgrade unlocks an optional Hard Mode toggle. Hard Mode
+starts at five minutes of pressure, with near-late-game difficulty and twelve
+regular enemies already active.
 
 SCREENS AND INPUT
 -----------------
@@ -121,11 +159,7 @@ SCREENS AND INPUT
 - Monster names and melee/ranged roles appear above units when name labels
   are enabled. Inspection shows each ability's description and tier.
 - The optional DPS readout averages damage dealt over a rolling five seconds.
-- R starts a new run; Escape returns to the menu.
-- V creates a fully upgraded Legendary debug squad with one member per
-  currently unlocked squad slot.
-- X sets a late-game experience preview level.
-- C increases difficulty for testing.
+- The menu starts or resumes runs. Escape returns to the menu.
 - The game-over screen reports the Legacy Shards earned.
 
 SOURCE OF TRUTH

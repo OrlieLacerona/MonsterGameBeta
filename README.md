@@ -3,13 +3,6 @@
 A Pygame monster-squad survival game, packaged for desktop browsers and mobile
 browsers with Pygbag.
 
-## Play online
-
-The GitHub Pages build is deployed from the `main` branch by the workflow in
-`.github/workflows/deploy-pages.yml`.
-
-Play now: <https://orlielacerona.github.io/MonsterGameBeta/>
-
 ## Run locally
 
 For desktop:
@@ -31,6 +24,7 @@ The browser output is generated in `build/web`.
 ## Controls and saves
 
 - Open **Optional New Player Tutorial** from the main menu for a walkthrough.
+- Open **Enemy Encyclopedia** from the main menu to view discovered enemies.
 - **Controls** cycles through Auto, PC, and Mobile; Auto detects touch pointers.
 - Desktop: drag monsters to move them; right-click to inspect.
 - Mobile: tap **Tap inspect**, then a monster; drag a monster to move it. The

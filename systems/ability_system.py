@@ -212,7 +212,12 @@ class AbilitySystem:
                 offset = well["pos"] - enemy.pos
                 distance = offset.length()
                 if 8 < distance <= well["radius"]:
-                    enemy.pos += offset.normalize() * min(distance - 8, well["pull_speed"] * dt)
+                    pull_resistance = getattr(enemy, "pull_resistance", 0.0)
+                    pull_distance = min(
+                        distance - 8,
+                        well["pull_speed"] * dt * (1.0 - pull_resistance),
+                    )
+                    enemy.pos += offset.normalize() * pull_distance
                     enemy.rect.center = enemy.pos
                 if well["tick"] <= 0 and distance <= well["radius"]:
                     enemy.take_damage(well["damage"])
@@ -272,7 +277,7 @@ class AbilitySystem:
                 self.lightning_bolts.remove(bolt)
 
         for monster in monsters:
-            if not monster.alive or monster.sleeping:
+            if not monster.alive or monster.sleeping or monster.dragging:
                 continue
             abilities = [monster.natural_ability] + monster.inherited_abilities
             for ability in abilities:
@@ -527,7 +532,16 @@ class AbilitySystem:
                             if enemy.alive and enemy.pos.distance_to(monster.pos) <= radius:
                                 enemy.take_damage(damage)
                                 enemy.apply_stun(stun_duration)
+                                if tier >= 2:
+                                    enemy.apply_root(0.5 if tier == 2 else 0.9)
                                 self._emit_burst(enemy.pos, (155, 225, 255), 8, 95)
+                        if tier >= 3:
+                            for enemy in enemies:
+                                if enemy.alive:
+                                    distance = enemy.pos.distance_to(monster.pos)
+                                    if radius < distance <= radius * 1.25:
+                                        enemy.take_damage(damage * 0.45)
+                                        enemy.apply_stun(stun_duration * 0.5)
                         self._add_shockwave(
                             monster.pos,
                             max_radius=radius,
@@ -549,16 +563,31 @@ class AbilitySystem:
                             beam_range = min(620 + tier * 60, ability_range)
                             beam_end = monster.pos + direction * beam_range
                             beam_hits = []
-                            for enemy in enemies:
-                                if not enemy.alive:
-                                    continue
-                                relative = enemy.pos - monster.pos
-                                along = relative.dot(direction)
-                                perpendicular = abs(relative.x * direction.y - relative.y * direction.x)
-                                if 0 <= along <= beam_range and perpendicular <= 28 + tier * 7:
-                                    enemy.take_damage(damage)
-                                    beam_hits.append(enemy)
-                                    self._emit_burst(enemy.pos, (130, 245, 255), 5, 65)
+                            beam_directions = [direction]
+                            if tier >= 3:
+                                normal = pygame.Vector2(-direction.y, direction.x)
+                                beam_directions += [
+                                    (direction + normal * 0.25).normalize(),
+                                    (direction - normal * 0.25).normalize(),
+                                ]
+                            hit_enemies = set()
+                            for beam_direction in beam_directions:
+                                for enemy in enemies:
+                                    if not enemy.alive:
+                                        continue
+                                    if enemy in hit_enemies:
+                                        continue
+                                    relative = enemy.pos - monster.pos
+                                    along = relative.dot(beam_direction)
+                                    perpendicular = abs(
+                                        relative.x * beam_direction.y
+                                        - relative.y * beam_direction.x
+                                    )
+                                    if 0 <= along <= beam_range and perpendicular <= 28 + tier * 7:
+                                        enemy.take_damage(damage * (0.9 if tier >= 3 else 1.0))
+                                        hit_enemies.add(enemy)
+                                        beam_hits.append(enemy)
+                                        self._emit_burst(enemy.pos, (130, 245, 255), 5, 65)
                             if beam_hits:
                                 beam_end = max(
                                     beam_hits,
@@ -618,6 +647,8 @@ class AbilitySystem:
                             if enemy.alive and enemy.pos.distance_to(center) <= radius:
                                 enemy.take_damage(damage)
                                 enemy.apply_root(0.8 + tier * 0.25)
+                                if tier >= 2:
+                                    enemy.apply_stun(0.25 if tier == 2 else 0.5)
                                 self._emit_burst(enemy.pos, (135, 205, 85), 8, 75)
                                 self._add_link(center, enemy.pos, (125, 190, 80), 0.35, 3)
                         self._add_shockwave(
@@ -636,6 +667,8 @@ class AbilitySystem:
                         if direction.length_squared() > 0:
                             direction = direction.normalize()
                             max_range = min(350 + tier * 45, ability_range)
+                            target_limit = 2 if tier >= 3 else (1 if tier >= 2 else 0)
+                            thorns_added = 0
                             for enemy in enemies:
                                 if not enemy.alive:
                                     continue
@@ -644,6 +677,7 @@ class AbilitySystem:
                                 if distance == 0 or distance > max_range:
                                     continue
                                 if offset.normalize().dot(direction) >= 0.55:
+                                    projectiles_per_target = tier
                                     self.thorn_projectiles.append({
                                         "pos": monster.pos.copy(),
                                         "target": enemy,
@@ -654,6 +688,40 @@ class AbilitySystem:
                                         "duration": 1.5,
                                         "angle": random.uniform(0, math.tau),
                                     })
+                                    thorns_added += 1
+                                    if tier >= 3:
+                                        for spread in (-0.18, 0.18):
+                                            spread_direction = (
+                                                direction.x * math.cos(spread)
+                                                - direction.y * math.sin(spread),
+                                                direction.x * math.sin(spread)
+                                                + direction.y * math.cos(spread),
+                                            )
+                                            candidate = pygame.Vector2(
+                                                enemy.pos.x + spread_direction[0] * 35,
+                                                enemy.pos.y + spread_direction[1] * 35,
+                                            )
+                                            fake_target = None
+                                            for spread_enemy in enemies:
+                                                if (
+                                                    spread_enemy.alive
+                                                    and spread_enemy.pos.distance_to(candidate) < 45
+                                                ):
+                                                    fake_target = spread_enemy
+                                                    break
+                                            if fake_target is not None:
+                                                self.thorn_projectiles.append({
+                                                    "pos": monster.pos.copy(),
+                                                    "target": fake_target,
+                                                    "damage": damage * 0.75,
+                                                    "poison_duration": 3.0 + tier * 0.5,
+                                                    "poison_damage": damage * (0.12 + tier * 0.04),
+                                                    "speed": 520 + tier * 35,
+                                                    "duration": 1.5,
+                                                    "angle": random.uniform(0, math.tau),
+                                                })
+                                    if thorns_added >= 1 + target_limit:
+                                        break
                         self.effect_text.append(
                             (monster.pos.x, monster.pos.y - 32, "THORN VOLLEY", 0.9)
                         )
@@ -668,6 +736,19 @@ class AbilitySystem:
                             "phase": 0.0,
                             "damage": damage,
                         })
+                        if tier >= 2:
+                            offset = pygame.Vector2(
+                                random.choice((-1, 1)) * (55 + tier * 10),
+                                random.choice((-1, 1)) * (55 + tier * 10),
+                            )
+                            self.solar_pulses.append({
+                                "pos": monster.pos + offset,
+                                "radius": radius * 0.72,
+                                "duration": 1.0 + tier * 0.2,
+                                "tick": 0.35,
+                                "phase": 0.5,
+                                "damage": damage * 0.75,
+                            })
                         self._emit_burst(monster.pos, (255, 220, 115), 18, 145)
                         self.effect_text.append(
                             (monster.pos.x, monster.pos.y - 32, "SOLAR PULSE", 0.9)
@@ -1019,26 +1100,81 @@ class AbilitySystem:
                                 )
 
                         elif effect == "impact":
-                            nearest.take_damage(damage)
-                            self._add_link(monster.pos, nearest.pos, color, 0.3, 5 if legendary else 3)
-                            self._emit_burst(nearest.pos, color, 16 if legendary else 9, 150)
-                            self.effect_rings.append(
-                                (nearest.pos.x, nearest.pos.y, 65 if legendary else 42, 0.7, color)
-                            )
+                            targets = [nearest]
+                            if tier >= 2:
+                                targets.extend(
+                                    enemy
+                                    for enemy in sorted(
+                                        (
+                                            enemy for enemy in enemies
+                                            if enemy.alive and enemy is not nearest
+                                        ),
+                                        key=lambda enemy: enemy.pos.distance_to(nearest.pos),
+                                    )[:1 if tier == 2 else 2]
+                                    if enemy.pos.distance_to(nearest.pos) <= 150
+                                )
+                            for target in targets:
+                                target.take_damage(damage * (0.75 if target is not nearest else 1.0))
+                                if tier >= 3:
+                                    target.apply_stun(0.45)
+                                self._add_link(monster.pos, target.pos, color, 0.3, 5 if legendary else 3)
+                                self._emit_burst(target.pos, color, 16 if legendary else 9, 150)
+                                self.effect_rings.append(
+                                    (target.pos.x, target.pos.y, 65 if legendary else 42, 0.7, color)
+                                )
 
                         elif effect == "pounce":
-                            origin, landed, _ = self._move_to_contact(
-                                monster,
-                                nearest,
-                                300 if legendary else 190,
-                            )
-                            self._add_link(origin, monster.pos, color, 0.3, 9 if legendary else 5)
-                            self._emit_burst(monster.pos, color, 18 if legendary else 10, 125)
-                            if landed:
-                                nearest.take_damage(damage)
-                                self.effect_rings.append(
-                                    (nearest.pos.x, nearest.pos.y, 72 if legendary else 48, 0.65, color)
+                            pounce_target = nearest
+                            pounce_count = tier
+                            for pounce_index in range(pounce_count):
+                                if pounce_index > 0:
+                                    candidates = [
+                                        enemy
+                                        for enemy in enemies
+                                        if enemy.alive and enemy is not pounce_target
+                                    ]
+                                    if candidates:
+                                        pounce_target = min(
+                                            candidates,
+                                            key=lambda enemy: monster.pos.distance_to(enemy.pos),
+                                        )
+                                origin, landed, _ = self._move_to_contact(
+                                    monster,
+                                    pounce_target,
+                                    300 if legendary else 190,
                                 )
+                                self._add_link(
+                                    origin,
+                                    monster.pos,
+                                    color,
+                                    0.3,
+                                    9 if legendary else 5,
+                                )
+                                self._emit_burst(
+                                    monster.pos,
+                                    color,
+                                    18 if legendary else 10,
+                                    125,
+                                )
+                                if landed:
+                                    hit_multiplier = (
+                                        1.0
+                                        if pounce_index == 0
+                                        else (0.82 if pounce_index == 1 else 1.2)
+                                    )
+                                    pounce_target.take_damage(damage * hit_multiplier)
+                                    ring_radius = (
+                                        72 if legendary else 48
+                                    ) + pounce_index * 8
+                                    self.effect_rings.append(
+                                        (
+                                            pounce_target.pos.x,
+                                            pounce_target.pos.y,
+                                            ring_radius,
+                                            0.65,
+                                            color,
+                                        )
+                                    )
 
                         elif effect == "charge":
                             origin, landed, _ = self._move_to_contact(
@@ -1413,6 +1549,9 @@ class AbilitySystem:
                                 target.max_hp,
                                 target.hp + healing * target.healing_received_multiplier,
                             )
+                            if tier >= 3:
+                                target.shield_timer = max(target.shield_timer, 3.0)
+                                target.guard_amount = max(target.guard_amount, 0.2)
                             if target.hp > before:
                                 healed = True
                                 healed_targets.append(target)
@@ -1451,16 +1590,27 @@ class AbilitySystem:
                             if direction.length_squared() == 0:
                                 direction = pygame.Vector2(1, 0)
                             direction = direction.normalize()
-                            self.fireballs.append({
-                                "pos": monster.pos.copy(),
-                                "target": nearest.pos.copy(),
-                                "direction": direction,
-                                "velocity": direction * 500,
-                                "damage": damage,
-                                "splash_radius": 55 if tier >= 3 else 0,
-                                "splash_multiplier": 0.3,
-                                "trail_timer": 0.0,
-                            })
+                            shot_directions = [direction]
+                            if tier >= 2:
+                                normal = pygame.Vector2(-direction.y, direction.x)
+                                shot_directions += [
+                                    (direction + normal * 0.22).normalize(),
+                                    (direction - normal * 0.22).normalize(),
+                                ]
+                            for shot_direction in shot_directions:
+                                shot_target = nearest.pos.copy()
+                                if len(shot_directions) > 1:
+                                    shot_target = monster.pos + shot_direction * monster.attack_range
+                                self.fireballs.append({
+                                    "pos": monster.pos.copy(),
+                                    "target": shot_target,
+                                    "direction": shot_direction,
+                                    "velocity": shot_direction * 500,
+                                    "damage": damage * (0.8 if tier >= 2 else 1.0),
+                                    "splash_radius": 55 if tier >= 3 else 0,
+                                    "splash_multiplier": 0.3,
+                                    "trail_timer": 0.0,
+                                })
                             self.effect_text.append((nearest.pos.x, nearest.pos.y - 25, "FIREBALL", 0.8))
                         elif name == "Lightning Strike":
                             nearest.take_damage(damage)
@@ -1473,19 +1623,27 @@ class AbilitySystem:
                                 7,
                             )
                             self._emit_burst(nearest.pos, (180, 235, 255), 10, 120)
-                            if tier >= 3:
-                                for enemy in enemies:
-                                    if enemy is not nearest and enemy.alive and enemy.pos.distance_to(nearest.pos) <= 120:
-                                        enemy.take_damage(damage * 0.50)
-                                        self._create_lightning_bolt(
-                                            nearest.pos,
-                                            enemy.pos,
-                                            (150, 220, 255),
-                                            2,
-                                            0.2,
-                                            4,
-                                        )
-                                        break
+                            if tier >= 2:
+                                nearby = sorted(
+                                    (
+                                        enemy for enemy in enemies
+                                        if enemy is not nearest and enemy.alive
+                                        and enemy.pos.distance_to(nearest.pos) <= 150
+                                    ),
+                                    key=lambda enemy: enemy.pos.distance_to(nearest.pos),
+                                )
+                                for enemy in nearby[:tier - 1]:
+                                    enemy.take_damage(damage * (0.45 if tier == 2 else 0.6))
+                                    self._create_lightning_bolt(
+                                        nearest.pos,
+                                        enemy.pos,
+                                        (150, 220, 255),
+                                        2,
+                                        0.2,
+                                        4,
+                                    )
+                                    if tier >= 3:
+                                        enemy.apply_stun(0.35)
                             self.effect_text.append((nearest.pos.x, nearest.pos.y - 25, "LIGHTNING", 0.8))
                             self.effect_rings.append((nearest.pos.x, nearest.pos.y, 95 if tier >= 3 else 55, 0.5, (120, 210, 255)))
                         elif name == "Poison Cloud":
@@ -1502,16 +1660,17 @@ class AbilitySystem:
                             }
                             self.poison_clouds.append(cloud)
                             self._emit_burst(nearest.pos, (145, 210, 85), 12, 90)
-                            if tier >= 3:
+                            if tier >= 2:
                                 nearby = sorted(
                                     (enemy for enemy in enemies if enemy is not nearest and enemy.alive),
                                     key=lambda enemy: enemy.pos.distance_to(nearest.pos),
                                 )
-                                for enemy in nearby[:2]:
+                                secondary_count = 2 if tier >= 3 else 1
+                                for enemy in nearby[:secondary_count]:
                                     self.poison_clouds.append({
                                         "x": enemy.pos.x,
                                         "y": enemy.pos.y,
-                                        "radius": radius * 0.7,
+                                        "radius": radius * (0.7 if tier >= 3 else 0.85),
                                         "duration": 3.5,
                                         "tick": 0.5,
                                         "damage": damage * 0.18,

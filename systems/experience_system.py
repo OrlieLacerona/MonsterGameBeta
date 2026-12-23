@@ -4,11 +4,6 @@ class ExperienceSystem:
         self.exp = 0
         self.exp_to_next = 55
 
-    def set_preview_level(self, level: int = 20) -> None:
-        self.level = level
-        self.exp = 0
-        self.exp_to_next = int(55 * (1.15 ** (self.level - 1)))
-
     def add_exp(self, amount: int) -> bool:
         self.exp += amount
         leveled_up = False

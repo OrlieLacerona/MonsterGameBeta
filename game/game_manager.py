@@ -19,6 +19,7 @@ from settings import (
     BACKGROUND_COLOR,
     GRID_COLOR,
     TEXT_COLOR,
+    VERSION,
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
 )
@@ -28,6 +29,7 @@ from systems.essence_system import EssenceSystem
 from systems.experience_system import ExperienceSystem
 from systems.inheritance_system import InheritanceSystem
 from systems.meta_progression import MetaProgression
+from systems.encyclopedia import Encyclopedia
 from systems.summoning_system import SummoningSystem
 from systems.wave_manager import BOSS_PRESSURE_MAX_SECONDS, WaveManager
 
@@ -50,6 +52,7 @@ class GameManager:
         self.summoning_system = SummoningSystem()
         self.essence_system = EssenceSystem()
         self.meta_progression = MetaProgression()
+        self.encyclopedia = Encyclopedia()
         self.monsters: list[Monster] = []
         self.state = "menu"
         self.has_active_run = False
@@ -68,6 +71,7 @@ class GameManager:
         self.meta_return_state = "menu"
         self.meta_status = ""
         self.meta_page = 0
+        self.meta_scroll = 0
         self.meta_reset_confirmation = False
         self.menu_status = ""
         self.phoenix_revive_used = False
@@ -91,8 +95,14 @@ class GameManager:
         self.tracked_enemies: dict[int, tuple[Enemy, float]] = {}
         self.current_dps = 0.0
         self.boss_announcement_timer = 0.0
+        self.locked_starting_names: list[str] | None = None
+        self.reroll_starting_party = True
+        self.hard_mode_enabled = False
+        self.encyclopedia_page = 0
         self.start_new_run()
         self.game_speed = 1.0
+        self.meta_page = 0
+        self.meta_scroll = 0
         self.nerd_mode = False
         self.show_ability_text = True
         self.show_monster_names = True
@@ -105,6 +115,7 @@ class GameManager:
         self.phoenix_revive_used = False
         self.essence_scavenger_kills = 0
         self.boss_announcement_timer = 0.0
+        self.hard_mode_enabled = False
         self.state = "menu"
         self.has_active_run = False
 
@@ -141,40 +152,53 @@ class GameManager:
     def start_new_run(self) -> None:
         self.menu_status = ""
         self.touch_inspect_mode = False
-        name = random.choice(list(MONSTER_DEFINITIONS))
-        starter = self._create_monster(
-            name,
-            random.randint(220, WINDOW_WIDTH - 220),
-            random.randint(220, WINDOW_HEIGHT - 220),
-            "Common",
-        )
         starting_count = min(
             self.max_squad_capacity,
             1 + self.meta_progression.upgrades["starting_formation"],
         )
-        other_names = [
-            monster_name
-            for monster_name in MONSTER_DEFINITIONS
-            if monster_name != name
-        ]
-        self.monsters = [starter]
-        for extra_name in random.sample(other_names, k=starting_count - 1):
+        if self.reroll_starting_party or self.locked_starting_names is None:
+            first_name = random.choice(list(MONSTER_DEFINITIONS))
+            other_names = [
+                monster_name
+                for monster_name in MONSTER_DEFINITIONS
+                if monster_name != first_name
+            ]
+            starting_names = [first_name]
+            starting_names.extend(
+                random.sample(other_names, k=starting_count - 1)
+            )
+            self.locked_starting_names = starting_names
+            self.reroll_starting_party = False
+        else:
+            starting_names = list(self.locked_starting_names[:starting_count])
+
+        self.monsters = []
+        for name in starting_names:
             self.monsters.append(
                 self._create_monster(
-                    extra_name,
+                    name,
                     random.randint(220, WINDOW_WIDTH - 220),
                     random.randint(220, WINDOW_HEIGHT - 220),
                     "Common",
                 )
             )
         self.wave_manager = WaveManager()
+        if self.hard_mode_enabled:
+            self.wave_manager.elapsed = 300.0
+            self.wave_manager.difficulty = self.wave_manager._difficulty_for_elapsed(
+                self.wave_manager.elapsed
+            )
+            self.wave_manager.spawn_pressure = 1.5
+            self.wave_manager.spawn_interval = 0.35
+            for _ in range(12):
+                self.wave_manager.spawn_enemy()
         self.combat_system = CombatSystem()
         self.ability_system = AbilitySystem()
         self.input_manager = InputManager()
         self.experience_system = ExperienceSystem()
         self.summoning_system = SummoningSystem()
         self.essence_system = EssenceSystem()
-        self.essence_system.essence = self.meta_progression.upgrades["essence_cache"] * 3
+        self.essence_system.essence = self.meta_progression.upgrades["essence_cache"] * 6
         self.boss_announcement_timer = 0.0
         self.tutorial_active = False
         self.tutorial_step = 0
@@ -201,24 +225,34 @@ class GameManager:
         self.current_dps = 0.0
 
     def _start_interactive_tutorial(self) -> None:
+        saved_locked_names = (
+            list(self.locked_starting_names)
+            if self.locked_starting_names is not None
+            else None
+        )
+        saved_reroll_starting_party = self.reroll_starting_party
+        saved_hard_mode_enabled = self.hard_mode_enabled
+        self.hard_mode_enabled = False
         self.start_new_run()
+        self.locked_starting_names = saved_locked_names
+        self.reroll_starting_party = saved_reroll_starting_party
+        self.hard_mode_enabled = saved_hard_mode_enabled
         self.game_speed = 1.0
         self.tutorial_active = True
         self.tutorial_step = 0
         self.tutorial_elapsed = 0.0
         self.state = "playing"
-        self.essence_system.essence = 100
 
     def _create_monster(self, name: str, x: float, y: float, rarity: str) -> Monster:
         monster = Monster(name, x, y, rarity)
         growth = monster.definition["growth"]
         ascendant_levels = (
-            self.meta_progression.upgrades["ascendant_training"]
+            self.meta_progression.upgrades["ascendant_training"] * 2
             if rarity in {"Epic", "Legendary"}
             else 0
         )
         starting_levels = (
-            self.meta_progression.upgrades["veteran_recruits"]
+            self.meta_progression.upgrades["veteran_recruits"] * 2
             + ascendant_levels
         )
         for _ in range(starting_levels):
@@ -230,39 +264,39 @@ class GameManager:
             monster.attack_speed += growth["attack_speed"]
             monster.attack_range += growth["range"]
             monster.movement_speed += growth["movement"]
-        monster.attack_damage *= 1 + self.meta_progression.upgrades["tempered_blades"] * 0.025
-        monster.max_hp *= 1 + self.meta_progression.upgrades["ironblood"] * 0.025
-        monster.movement_speed *= 1 + self.meta_progression.upgrades["swiftwind"] * 0.02
-        monster.attack_range *= 1 + self.meta_progression.upgrades["keen_senses"] * 0.025
-        monster.attack_speed *= 1 + self.meta_progression.upgrades["battle_tempo"] * 0.02
+        monster.attack_damage *= 1 + self.meta_progression.upgrades["tempered_blades"] * 0.04
+        monster.max_hp *= 1 + self.meta_progression.upgrades["ironblood"] * 0.035
+        monster.movement_speed *= 1 + self.meta_progression.upgrades["swiftwind"] * 0.03
+        monster.attack_range *= 1 + self.meta_progression.upgrades["keen_senses"] * 0.04
+        monster.attack_speed *= 1 + self.meta_progression.upgrades["battle_tempo"] * 0.03
         if rarity == "Legendary":
             velocity_rank = self.meta_progression.upgrades["mythic_velocity"]
-            monster.attack_speed *= 1 + velocity_rank * 0.03
-            monster.movement_speed *= 1 + velocity_rank * 0.04
+            monster.attack_speed *= 1 + velocity_rank * 0.05
+            monster.movement_speed *= 1 + velocity_rank * 0.06
         monster.ability_damage_multiplier = (
-            1 + self.meta_progression.upgrades["arcane_conduit"] * 0.035
+            1 + self.meta_progression.upgrades["arcane_conduit"] * 0.05
         )
         if rarity == "Legendary":
             monster.ability_damage_multiplier *= (
-                1 + self.meta_progression.upgrades["legendary_resonance"] * 0.08
+                1 + self.meta_progression.upgrades["legendary_resonance"] * 0.12
             )
         monster.ability_range_multiplier = (
-            1 + self.meta_progression.upgrades["arcane_reach"] * 0.04
+            1 + self.meta_progression.upgrades["arcane_reach"] * 0.06
         )
         monster.ability_cooldown_multiplier = max(
-            0.75,
-            1 - self.meta_progression.upgrades["cooldown_sigils"] * 0.025,
+            0.65,
+            1 - self.meta_progression.upgrades["cooldown_sigils"] * 0.035,
         )
         monster.damage_reduction = min(
             0.24,
-            self.meta_progression.upgrades["ward_runes"] * 0.02,
+            self.meta_progression.upgrades["ward_runes"] * 0.03,
         )
         if rarity == "Legendary":
             monster.damage_reduction += (
-                self.meta_progression.upgrades["ancient_blood"] * 0.03
+                self.meta_progression.upgrades["ancient_blood"] * 0.045
             )
         monster.healing_received_multiplier = (
-            1 + self.meta_progression.upgrades["healing_grace"] * 0.05
+            1 + self.meta_progression.upgrades["healing_grace"] * 0.075
         )
         monster.inherited_slots += self.meta_progression.upgrades["inheritance_slots"]
         monster.natural_ability["tier"] = min(
@@ -278,71 +312,13 @@ class GameManager:
     def max_squad_capacity(self) -> int:
         return self.meta_progression.max_squad_capacity
 
-    def _create_debug_endgame_squad(self) -> None:
-        """Debug shortcut for previewing a fully upgraded Legendary squad."""
-        names = random.sample(list(MONSTER_DEFINITIONS), k=self.max_squad_capacity)
-        positions = (
-            (320, 300),
-            (520, 420),
-            (760, 300),
-            (960, 420),
-            (640, 530),
-        )
-        legendary_ability_names = [
-            ability_name
-            for ability_name, definition in ABILITY_DEFINITIONS.items()
-            if definition.get("legendary_only")
-        ]
-        self.monsters = []
-
-        for name, (x, y) in zip(names, positions):
-            monster = self._create_monster(name, x, y, "Legendary")
-            growth = monster.definition["growth"]
-            for _ in range(monster.max_level - monster.level):
-                monster.level += 1
-                monster.max_hp += growth["hp"]
-                monster.attack_damage += growth["damage"]
-                monster.attack_speed += growth["attack_speed"]
-                monster.attack_range += growth["range"] + monster.range_growth_bonus
-                monster.refresh_attack_style()
-                monster.movement_speed += growth["movement"]
-            monster.hp = monster.max_hp
-
-            possible_abilities = [
-                ability_name
-                for ability_name in legendary_ability_names
-                if ability_name != monster.natural_ability["name"]
-            ]
-            inherited_names = random.sample(possible_abilities, k=monster.inherited_slots)
-            monster.inherited_abilities = [
-                {"name": ability_name, "tier": 3}
-                for ability_name in inherited_names
-            ]
-            monster.natural_ability["tier"] = 3
-            monster.ability_cooldowns = {}
-            self.monsters.append(monster)
-
-        self.essence_system.essence = 9999
-        self.experience_system.set_preview_level()
-        self.game_over = False
-        self.state = "playing"
-        self.has_active_run = True
-        self.inheritance_replacement_mode = False
-        self.inheritance_replacement_target = None
-        self.wave_manager = WaveManager()
-        self.wave_manager.elapsed = 120.0
-        self.wave_manager.difficulty = 2.33
-        self.combat_system = CombatSystem()
-        self.ability_system = AbilitySystem()
-        self.dps_time = 0.0
-        self.dps_samples.clear()
-        self.tracked_enemies.clear()
-        self.current_dps = 0.0
-
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_r and self.state != "meta":
-                self.start_new_run()
+            if event.key == pygame.K_ESCAPE and self.tutorial_active:
+                self.tutorial_active = False
+                self.tutorial_step = 5
+                self.touch_inspect_mode = False
+                self.state = "menu"
                 return
             if event.key == pygame.K_ESCAPE and self.state == "playing":
                 self.touch_inspect_mode = False
@@ -357,14 +333,8 @@ class GameManager:
             if event.key == pygame.K_ESCAPE and self.state == "game_over":
                 self.state = "menu"
                 return
-            if event.key == pygame.K_v:
-                self._create_debug_endgame_squad()
-                return
-            if event.key == pygame.K_c and self.state == "playing" and not self.game_over:
-                self.wave_manager.increase_difficulty()
-                return
-            if event.key == pygame.K_x and self.state == "playing" and not self.game_over:
-                self.experience_system.set_preview_level()
+            if event.key == pygame.K_ESCAPE and self.state == "encyclopedia":
+                self.state = "menu"
                 return
 
         if self.state == "menu":
@@ -382,6 +352,29 @@ class GameManager:
                     self._start_interactive_tutorial()
                 elif self._menu_control_mode_rect().collidepoint(event.pos):
                     self._cycle_control_mode()
+                elif (
+                    self.meta_progression.hard_mode_unlocked
+                    and self._menu_hard_mode_rect().collidepoint(event.pos)
+                ):
+                    self.hard_mode_enabled = not self.hard_mode_enabled
+                elif self._menu_encyclopedia_rect().collidepoint(event.pos):
+                    self.state = "encyclopedia"
+                    self.encyclopedia_page = 0
+            return
+
+        if self.state == "encyclopedia":
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if self._encyclopedia_back_rect().collidepoint(event.pos):
+                    self.state = "menu"
+                elif self._encyclopedia_prev_rect().collidepoint(event.pos):
+                    self.encyclopedia_page = max(0, self.encyclopedia_page - 1)
+                elif self._encyclopedia_next_rect().collidepoint(event.pos):
+                    entries = Encyclopedia.ENEMY_ENTRIES
+                    max_page = max(0, (len(entries) - 1) // 8)
+                    self.encyclopedia_page = min(
+                        max_page,
+                        self.encyclopedia_page + 1,
+                    )
             return
 
         if self.state == "meta":
@@ -503,7 +496,7 @@ class GameManager:
                 self.boss_announcement_timer - dt,
             )
         boss_damage_multiplier = (
-            1 + self.meta_progression.upgrades["boss_bane"] * 0.04
+            1 + self.meta_progression.upgrades["boss_bane"] * 0.06
         )
         for enemy in self.wave_manager.enemies:
             enemy.boss_damage_taken_multiplier = boss_damage_multiplier
@@ -542,11 +535,12 @@ class GameManager:
         for enemy in defeated:
             if enemy.boss:
                 self._handle_boss_defeat()
+            self.encyclopedia.record_enemy_kill(enemy)
             base_exp = 32 if enemy.boss else 8
             self._award_scavenger_essence()
             self.last_exp_value = int(
                 base_exp * (
-                    1 + self.meta_progression.upgrades["xp_scholar"] * 0.03
+                    1 +                     self.meta_progression.upgrades["xp_scholar"] * 0.05
                 )
             )
             if self.experience_system.add_exp(self.last_exp_value):
@@ -566,11 +560,12 @@ class GameManager:
             self.game_over = True
             self.state = "game_over"
             self.has_active_run = False
+            self.reroll_starting_party = True
             self.last_meta_reward = self.meta_progression.award_run(
                 self.wave_manager.elapsed,
                 self.wave_manager.bosses_defeated,
                 self.experience_system.level,
-                self.meta_progression.upgrades["legacy_tithe"] // 2,
+                self.meta_progression.upgrades["legacy_tithe"],
             )
             self.last_meta_save_failed = not self.meta_progression.last_save_succeeded
 
@@ -583,7 +578,7 @@ class GameManager:
             return
 
         self.legendary_pity_counter += 1
-        threshold = max(8, 24 - rank * 3)
+        threshold = max(5, 18 - rank * 2)
         if self.legendary_pity_counter >= threshold:
             option = self.summon_options[-1]
             option["rarity"] = "Legendary"
@@ -605,7 +600,7 @@ class GameManager:
             self.essence_scavenger_kills,
             10,
         )
-        self.essence_system.essence += triggers * rank
+        self.essence_system.essence += triggers * rank * 2
 
     def _update_dps(self, dt: float) -> None:
         self.dps_time += dt
@@ -637,9 +632,18 @@ class GameManager:
     def _open_meta(self, return_state: str) -> None:
         self.meta_return_state = return_state
         self.meta_status = ""
+        self.meta_scroll = 0
         self.state = "meta"
 
     def _handle_meta_event(self, event: pygame.event.Event) -> None:
+        page_upgrades = MetaProgression.PAGES[self.meta_page][1]
+        max_scroll = max(0, (len(page_upgrades) - 1) // 8)
+        if event.type == pygame.MOUSEWHEEL:
+            self.meta_scroll = max(
+                0,
+                min(max_scroll, self.meta_scroll - event.y),
+            )
+            return
         if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
             return
         if self.meta_reset_confirmation:
@@ -658,10 +662,20 @@ class GameManager:
         for page_index in range(len(MetaProgression.PAGES)):
             if self._meta_page_rect(page_index).collidepoint(event.pos):
                 self.meta_page = page_index
+                self.meta_scroll = 0
                 self.meta_status = ""
                 return
-        page_upgrades = MetaProgression.PAGES[self.meta_page][1]
-        for index, name in enumerate(page_upgrades):
+        if self._meta_scroll_prev_rect().collidepoint(event.pos):
+            self.meta_scroll = max(0, self.meta_scroll - 1)
+            return
+        if self._meta_scroll_next_rect().collidepoint(event.pos):
+            self.meta_scroll = min(max_scroll, self.meta_scroll + 1)
+            return
+        visible_upgrades = page_upgrades[
+            self.meta_scroll * 8:
+            self.meta_scroll * 8 + 8
+        ]
+        for index, name in enumerate(visible_upgrades):
             if self._meta_upgrade_rect(index).collidepoint(event.pos):
                 if self.meta_progression.purchase_upgrade(name):
                     self.meta_status = f"{MetaProgression.UPGRADES[name]} upgraded."
@@ -677,6 +691,10 @@ class GameManager:
         if not self.meta_progression.reset_progress():
             self.meta_reset_confirmation = False
             self.meta_status = "Reset failed; progress was restored. Check the console."
+            return
+        if not self.encyclopedia.reset():
+            self.meta_reset_confirmation = False
+            self.menu_status = "Progress reset, but encyclopedia save failed."
             return
 
         self.start_new_run()
@@ -702,7 +720,7 @@ class GameManager:
     def _handle_boss_defeat(self) -> None:
         self.wave_manager.bosses_defeated += 1
         self.essence_system.essence += (
-            self.meta_progression.upgrades["boss_bounty"] * 3
+            self.meta_progression.upgrades["boss_bounty"] * 5
         )
         count = self.wave_manager.bosses_defeated
         if count == 1:
@@ -835,7 +853,7 @@ class GameManager:
     def _conversion_reward(self, rarity: str) -> int:
         base_reward = self.essence_system.conversion_reward(rarity)
         bonus_rank = self.meta_progression.upgrades["alchemists_touch"]
-        return int(base_reward * (1 + bonus_rank * 0.04))
+        return int(base_reward * (1 + bonus_rank * 0.08))
 
     def _handle_panel_event(self, event: pygame.event.Event) -> None:
         if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
@@ -878,6 +896,8 @@ class GameManager:
         self.screen.fill(BACKGROUND_COLOR)
         if self.state == "menu":
             self._draw_menu()
+        elif self.state == "encyclopedia":
+            self._draw_encyclopedia()
         elif self.state == "meta":
             self._draw_meta()
         elif self.state == "summon":
@@ -890,6 +910,14 @@ class GameManager:
             self._draw_playing()
         if self.tutorial_active:
             self._draw_interactive_tutorial()
+        self._draw_version()
+
+    def _draw_version(self) -> None:
+        version = self.small_font.render(f"v{VERSION}", True, (150, 170, 160))
+        self.screen.blit(
+            version,
+            version.get_rect(bottomleft=(18, WINDOW_HEIGHT - 12)),
+        )
 
     def _draw_menu(self) -> None:
         title = self.large_font.render("MONSTER SQUAD", True, TEXT_COLOR)
@@ -921,6 +949,18 @@ class GameManager:
             self._control_mode_label(),
             (58, 76, 82),
         )
+        if self.meta_progression.hard_mode_unlocked:
+            hard_label = "HARD MODE: ON" if self.hard_mode_enabled else "HARD MODE: OFF"
+            self._draw_menu_button(
+                self._menu_hard_mode_rect(),
+                hard_label,
+                (150, 72, 62) if self.hard_mode_enabled else (82, 82, 82),
+            )
+        self._draw_menu_button(
+            self._menu_encyclopedia_rect(),
+            "ENEMY ENCYCLOPEDIA",
+            (96, 82, 55),
+        )
         hint_y = 655 if self.has_active_run else 605
         hint = self.small_font.render(
             "The tutorial is optional. Click the Controls button to switch Auto, PC, or Mobile.",
@@ -932,6 +972,97 @@ class GameManager:
             status = self.small_font.render(self.menu_status, True, (175, 225, 180))
             status_y = 690 if self.has_active_run else 635
             self.screen.blit(status, status.get_rect(center=(WINDOW_WIDTH // 2, status_y)))
+
+    def _draw_encyclopedia(self) -> None:
+        self.screen.fill((24, 34, 30))
+        back = self._encyclopedia_back_rect()
+        pygame.draw.rect(self.screen, (90, 90, 90), back, border_radius=6)
+        back_label = self.small_font.render("BACK", True, TEXT_COLOR)
+        self.screen.blit(back_label, back_label.get_rect(center=back.center))
+        title = self.font.render("ENEMY ENCYCLOPEDIA", True, TEXT_COLOR)
+        self.screen.blit(title, title.get_rect(center=(640, 100)))
+
+        names = list(Encyclopedia.ENEMY_ENTRIES)
+        start = self.encyclopedia_page * 8
+        visible = names[start:start + 8]
+        card_width = 278
+        card_height = 112
+        gap_x = 18
+        gap_y = 14
+        start_x = 80
+        start_y = 150
+        for index, name in enumerate(visible):
+            column = index % 4
+            row = index // 4
+            rect = pygame.Rect(
+                start_x + column * (card_width + gap_x),
+                start_y + row * (card_height + gap_y),
+                card_width,
+                card_height,
+            )
+            pygame.draw.rect(self.screen, (38, 48, 43), rect, border_radius=8)
+            unlocked = self.encyclopedia.is_enemy_unlocked(name)
+            title_text, description = Encyclopedia.ENEMY_ENTRIES[name]
+            title = title_text if unlocked else "Unknown Enemy"
+            if unlocked:
+                text = description
+            else:
+                progress, required = self.encyclopedia.enemy_progress(name)
+                text = f"Kills discovered: {progress}/{required}"
+            border = (205, 190, 120) if unlocked else (95, 95, 95)
+            pygame.draw.rect(self.screen, border, rect, 2, border_radius=8)
+            title_surface = self.small_font.render(title, True, TEXT_COLOR)
+            self.screen.blit(title_surface, (rect.x + 12, rect.y + 10))
+            if unlocked:
+                boss_roles = {"RAVAGER", "WARDEN", "TYRANT"}
+                preview = Enemy(
+                    0,
+                    0,
+                    boss=name in boss_roles,
+                    boss_role=name if name in boss_roles else "RAVAGER",
+                    variant="STANDARD" if name in boss_roles else name,
+                )
+                preview.update_image()
+                preview_rect = preview.image.get_rect(
+                    center=(rect.x + 42, rect.y + 69)
+                )
+                self.screen.blit(preview.image, preview_rect)
+                text_x = rect.x + 76
+            else:
+                pygame.draw.circle(
+                    self.screen,
+                    (70, 78, 73),
+                    (rect.x + 42, rect.y + 69),
+                    24,
+                )
+                pygame.draw.circle(
+                    self.screen,
+                    (110, 118, 112),
+                    (rect.x + 42, rect.y + 69),
+                    24,
+                    2,
+                )
+                self.screen.blit(
+                    self.small_font.render("?", True, (150, 158, 152)),
+                    (rect.x + 34, rect.y + 56),
+                )
+                text_x = rect.x + 76
+            for line_index, line in enumerate(
+                self._wrap_roster_text(text, rect.width - 88)[:4]
+            ):
+                self.screen.blit(
+                    self.small_font.render(line, True, (195, 210, 200)),
+                    (text_x, rect.y + 38 + line_index * 16),
+                )
+
+        prev_rect = self._encyclopedia_prev_rect()
+        next_rect = self._encyclopedia_next_rect()
+        pygame.draw.rect(self.screen, (70, 70, 70), prev_rect, border_radius=6)
+        pygame.draw.rect(self.screen, (70, 70, 70), next_rect, border_radius=6)
+        prev_text = self.small_font.render("PREVIOUS", True, TEXT_COLOR)
+        next_text = self.small_font.render("NEXT", True, TEXT_COLOR)
+        self.screen.blit(prev_text, prev_text.get_rect(center=prev_rect.center))
+        self.screen.blit(next_text, next_text.get_rect(center=next_rect.center))
 
     def _draw_menu_button(self, rect: pygame.Rect, label: str, color: tuple[int, int, int]) -> None:
         pygame.draw.rect(self.screen, color, rect, border_radius=6)
@@ -969,7 +1100,11 @@ class GameManager:
             self.screen.blit(label, label.get_rect(center=tab.center))
 
         page_upgrades = MetaProgression.PAGES[self.meta_page][1]
-        for index, name in enumerate(page_upgrades):
+        visible_upgrades = page_upgrades[
+            self.meta_scroll * 8:
+            self.meta_scroll * 8 + 8
+        ]
+        for index, name in enumerate(visible_upgrades):
             rect = self._meta_upgrade_rect(index)
             rank = self.meta_progression.upgrades[name]
             cost = self.meta_progression.upgrade_cost(name)
@@ -993,6 +1128,27 @@ class GameManager:
                 rendered = self.small_font.render(line, True, (205, 220, 210))
                 self.screen.blit(rendered, (rect.x + 16, rect.y + 31 + line_index * 17))
             self.screen.blit(action, action.get_rect(bottomright=(rect.right - 16, rect.bottom - 8)))
+
+        max_scroll = max(0, (len(page_upgrades) - 1) // 8)
+        if max_scroll > 0:
+            prev_rect = self._meta_scroll_prev_rect()
+            next_rect = self._meta_scroll_next_rect()
+            pygame.draw.rect(
+                self.screen,
+                (62, 121, 92) if self.meta_scroll > 0 else (65, 65, 65),
+                prev_rect,
+                border_radius=6,
+            )
+            pygame.draw.rect(
+                self.screen,
+                (62, 121, 92) if self.meta_scroll < max_scroll else (65, 65, 65),
+                next_rect,
+                border_radius=6,
+            )
+            prev_text = self.small_font.render("PREV", True, TEXT_COLOR)
+            next_text = self.small_font.render("NEXT", True, TEXT_COLOR)
+            self.screen.blit(prev_text, prev_text.get_rect(center=prev_rect.center))
+            self.screen.blit(next_text, next_text.get_rect(center=next_rect.center))
 
         back = self._meta_back_rect()
         self._draw_menu_button(back, "BACK", (85, 90, 82))
@@ -1059,7 +1215,37 @@ class GameManager:
             if monster.alive:
                 self.screen.blit(monster.image, monster.rect)
         self._draw_monster_labels()
+        self._draw_enemy_labels()
         self.combat_system.projectiles.draw(self.screen)
+        for x1, y1, x2, y2, remaining in self.combat_system.chain_links:
+            alpha = max(40, int(220 * min(1.0, remaining / 0.8)))
+            length = pygame.Vector2(x2 - x1, y2 - y1)
+            if length.length() > 0:
+                direction = length.normalize()
+                normal = pygame.Vector2(-direction.y, direction.x)
+                chain_surface = pygame.Surface(
+                    (WINDOW_WIDTH, WINDOW_HEIGHT),
+                    pygame.SRCALPHA,
+                )
+                pygame.draw.line(
+                    chain_surface,
+                    (255, 150, 80, alpha),
+                    (int(x1), int(y1)),
+                    (int(x2), int(y2)),
+                    4,
+                )
+                for index in range(1, 7):
+                    point = pygame.Vector2(x1, y1) + direction * (
+                        length.length() * index / 7
+                    )
+                    offset = normal * (5 if index % 2 else -5)
+                    pygame.draw.circle(
+                        chain_surface,
+                        (255, 205, 120, alpha),
+                        (int(point.x + offset.x), int(point.y + offset.y)),
+                        3,
+                    )
+                self.screen.blit(chain_surface, (0, 0))
         for x, y, remaining in self.combat_system.hit_effects:
             pygame.draw.circle(self.screen, (255, 255, 190), (int(x), int(y)), 5)
         for x, y, radius, remaining, color in self.ability_system.effect_rings:
@@ -1113,9 +1299,9 @@ class GameManager:
             self.screen.blit(pressure, (18, 44))
             help_y = 72
         if self._uses_mobile_controls():
-            help_text = "Drag: move | Tap Inspect, then monster | V/X/C: debug | Esc: menu"
+            help_text = "Drag: move | Tap Inspect, then monster | Esc: menu"
         else:
-            help_text = "Drag: move | Right-click: inspect | V/X/C: debug | Esc: menu"
+            help_text = "Drag: move | Right-click: inspect | Esc: menu"
         self.screen.blit(self.small_font.render(help_text, True, TEXT_COLOR), (18, help_y))
         if self._uses_mobile_controls():
             self._draw_touch_inspect_button()
@@ -1262,6 +1448,40 @@ class GameManager:
         pygame.draw.rect(self.screen, (215, 145, 85), panel, 2, border_radius=10)
         self.screen.blit(title, title.get_rect(center=(panel.centerx, panel.y + 34)))
         self.screen.blit(subtitle, subtitle.get_rect(center=(panel.centerx, panel.y + 67)))
+
+    def _draw_enemy_labels(self) -> None:
+        occupied: list[pygame.Rect] = []
+        for enemy in self.wave_manager.enemies:
+            if not enemy.alive:
+                continue
+            if enemy.boss:
+                label_text = enemy.boss_title
+                color = (255, 225, 135)
+            elif enemy.special_title:
+                label_text = enemy.special_title
+                color = {
+                    "ELITE": (255, 220, 125),
+                    "SWIFT": (175, 245, 255),
+                    "BRUTE": (255, 190, 115),
+                    "RANGER": (215, 188, 255),
+                    "HUNTER": (255, 180, 90),
+                }[enemy.variant]
+            else:
+                continue
+            text = self.small_font.render(label_text, True, color)
+            label_rect = text.get_rect(
+                center=(int(enemy.pos.x), int(enemy.pos.y) - enemy.radius - 15)
+            )
+            while any(label_rect.colliderect(other) for other in occupied) and label_rect.top > 10:
+                label_rect.y -= label_rect.height + 2
+            background = pygame.Surface(
+                (label_rect.width + 8, label_rect.height + 4),
+                pygame.SRCALPHA,
+            )
+            background.fill((12, 20, 17, 210))
+            self.screen.blit(background, (label_rect.x - 4, label_rect.y - 2))
+            self.screen.blit(text, label_rect)
+            occupied.append(label_rect.inflate(4, 2))
 
     def _draw_monster_labels(self) -> None:
         occupied: list[pygame.Rect] = []
@@ -1534,14 +1754,37 @@ class GameManager:
                 damage *= 0.5
                 damage *= monster.ability_damage_multiplier
                 parts.append(f"Damage {damage:.1f}")
+                if ability_name == "Fireball":
+                    if tier == 2:
+                        parts.append("Fires three angled shots")
+                    elif tier >= 3:
+                        parts.append("Explodes on impact with a splash")
+                elif ability_name == "Lightning Strike":
+                    if tier >= 2:
+                        parts.append(
+                            f"Chains to {tier - 1} nearby foe{'s' if tier > 2 else ''}"
+                        )
+                    if tier >= 3:
+                        parts.append("Chained targets are briefly stunned")
+                elif ability_name == "Poison Cloud":
+                    if tier == 2:
+                        parts.append("Creates a second cloud")
+                    elif tier >= 3:
+                        parts.append("Creates two smaller secondary clouds")
 
         if kind == "heal":
             healing = definition["base_healing"] * 0.6 * (1 + (tier - 1) * 0.35)
             parts.append(f"Heals nearby allies for {healing:.1f} HP")
+            if tier == 2:
+                parts.append("Restores a wider area")
+            elif tier >= 3:
+                parts.append("Restores a wider area and grants brief shields")
         elif kind == "guard":
             duration = 3.0 if tier >= 2 else 2.5
             reduction = 0.5 if tier >= 3 else (0.3 if tier >= 2 else 0.2)
             parts.append(f"Shield {reduction:.0%} reduction for {duration:.1f}s")
+            if tier >= 3:
+                parts.append("Also shields nearby allies")
         elif kind == "ward_nova":
             parts.append(
                 f"Shield {min(0.9, 0.6 + tier * 0.1):.0%} "
@@ -1553,6 +1796,41 @@ class GameManager:
                 f"shield {min(0.9, 0.6 + tier * 0.1):.0%} "
                 f"for {7.0 + tier:.1f}s"
             )
+        elif kind == "frost_nova":
+            if tier == 1:
+                parts.append("Damages and freezes the nearby group")
+            elif tier == 2:
+                parts.append("Also roots frozen enemies briefly")
+            else:
+                parts.append("Roots the group and damages an outer frost ring")
+        elif kind == "arcane_lance":
+            if tier == 1:
+                parts.append("Pierces all enemies in a narrow beam")
+            elif tier == 2:
+                parts.append("Pierces with a wider beam")
+            else:
+                parts.append("Pierces in three split beams")
+        elif kind == "root_snare":
+            if tier == 1:
+                parts.append("Roots the nearest enemy cluster")
+            elif tier == 2:
+                parts.append("Roots and briefly stuns the cluster")
+            else:
+                parts.append("Roots and strongly stuns the entire cluster")
+        elif kind == "thorn_volley":
+            if tier == 1:
+                parts.append("Launches one poison thorn")
+            elif tier == 2:
+                parts.append("Launches thorns at two nearby enemies")
+            else:
+                parts.append("Launches fan-spread thorns at three enemies")
+        elif kind == "solar_pulse":
+            if tier == 1:
+                parts.append("Creates one radiant pulse")
+            elif tier == 2:
+                parts.append("Creates a linked second pulse")
+            else:
+                parts.append("Creates a linked second pulse and stronger visual shockwave")
         elif kind == "signature":
             effect = definition["signature_effect"]
             effect_details = {
@@ -1572,6 +1850,15 @@ class GameManager:
                 "tempest": "Strikes every foe",
             }
             parts.append(effect_details.get(effect, "Uses a signature combat effect"))
+            if effect == "pounce":
+                parts.append(f"Chains across {tier} distinct foe{'s' if tier != 1 else ''}")
+            elif effect == "contact":
+                if tier == 1:
+                    parts.append("Heavy single-target impact")
+                elif tier == 2:
+                    parts.append("Cleave hits one additional nearby foe")
+                else:
+                    parts.append("Cleave hits two nearby foes and briefly stuns them")
 
         return " | ".join(parts)
 
@@ -2006,6 +2293,26 @@ class GameManager:
     def _menu_control_mode_rect() -> pygame.Rect:
         return pygame.Rect(18, 660, 270, 40)
 
+    def _menu_encyclopedia_rect(self) -> pygame.Rect:
+        y = 540 if self.has_active_run else 480
+        return pygame.Rect(500, y, 280, 48)
+
+    def _menu_hard_mode_rect(self) -> pygame.Rect:
+        y = 600 if self.has_active_run else 540
+        return pygame.Rect(500, y, 280, 48)
+
+    @staticmethod
+    def _encyclopedia_back_rect() -> pygame.Rect:
+        return pygame.Rect(1040, 30, 220, 48)
+
+    @staticmethod
+    def _encyclopedia_prev_rect() -> pygame.Rect:
+        return pygame.Rect(430, 650, 180, 44)
+
+    @staticmethod
+    def _encyclopedia_next_rect() -> pygame.Rect:
+        return pygame.Rect(670, 650, 180, 44)
+
     def _squad_choice_rect(self, index: int) -> pygame.Rect:
         count = max(1, len(self.monsters))
         gap = 16
@@ -2043,6 +2350,14 @@ class GameManager:
     @staticmethod
     def _meta_reset_cancel_rect() -> pygame.Rect:
         return pygame.Rect(670, 410, 230, 48)
+
+    @staticmethod
+    def _meta_scroll_prev_rect() -> pygame.Rect:
+        return pygame.Rect(50, 610, 180, 36)
+
+    @staticmethod
+    def _meta_scroll_next_rect() -> pygame.Rect:
+        return pygame.Rect(1050, 610, 180, 36)
 
     @staticmethod
     def _meta_upgrade_rect(index: int) -> pygame.Rect:

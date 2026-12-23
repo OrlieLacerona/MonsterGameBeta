@@ -11,7 +11,7 @@ from settings import MONSTER_COLOR, MONSTER_OUTLINE, WINDOW_HEIGHT, WINDOW_WIDTH
 
 REST_HEAL_RATE = 0.03
 PASSIVE_HEAL_RATE = 0.006
-MELEE_PASSIVE_HEAL_RATE = 0.012
+MELEE_PASSIVE_HEAL_RATE = 0.018
 
 
 class Monster(pygame.sprite.Sprite):
@@ -39,6 +39,7 @@ class Monster(pygame.sprite.Sprite):
         self.damage_reduction = 0.0
         self.healing_received_multiplier = 1.0
         self.base_is_melee = definition["attack_style"] == "melee"
+        self.melee_damage_reduction = 0.08 if self.base_is_melee else 0.0
         self.passive_healing_rate = (
             MELEE_PASSIVE_HEAL_RATE if self.base_is_melee else PASSIVE_HEAL_RATE
         )
@@ -77,6 +78,8 @@ class Monster(pygame.sprite.Sprite):
         self.shield_timer = 0.0
         self.guard_amount = 0.0
         self.attack_damage_buffs: list[dict[str, float]] = []
+        self.hunter_mark_timer = 0.0
+        self.hex_curse_timer = 0.0
 
     @property
     def attack_style_label(self) -> str:
@@ -90,6 +93,7 @@ class Monster(pygame.sprite.Sprite):
             self.ranged_evolved = True
 
     def take_damage(self, damage: float) -> None:
+        damage *= 1.0 - self.melee_damage_reduction
         damage *= 1.0 - self.damage_reduction
         if self.shield_timer > 0:
             damage *= 1.0 - self.guard_amount
@@ -150,6 +154,27 @@ class Monster(pygame.sprite.Sprite):
                 2,
             )
 
+        if self.hex_curse_timer > 0:
+            pygame.draw.circle(
+                self.image,
+                (205, 150, 255),
+                (self.radius, self.radius),
+                self.radius + 7,
+                3,
+            )
+            rune = (
+                (self.radius, 3),
+                (self.radius + 9, self.radius),
+                (self.radius, self.radius * 2 - 3),
+                (self.radius - 9, self.radius),
+            )
+            pygame.draw.polygon(
+                self.image,
+                (235, 205, 255),
+                rune,
+                2,
+            )
+
         hp_ratio = self.hp / self.max_hp if self.max_hp else 0
         pygame.draw.rect(
             self.image,
@@ -168,6 +193,8 @@ class Monster(pygame.sprite.Sprite):
             return
         self.attack_cooldown = max(0.0, self.attack_cooldown - dt)
         self.shield_timer = max(0.0, self.shield_timer - dt)
+        self.hunter_mark_timer = max(0.0, self.hunter_mark_timer - dt)
+        self.hex_curse_timer = max(0.0, self.hex_curse_timer - dt)
         for buff in list(self.attack_damage_buffs):
             buff["duration"] -= dt
             if buff["duration"] <= 0:

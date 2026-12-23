@@ -13,6 +13,7 @@ class InputManager:
                 if (
                     monster.alive
                     and not monster.sleeping
+                    and not getattr(monster, "hex_curse_timer", 0.0) > 0
                     and monster.rect.collidepoint(event.pos)
                 ):
                     self.dragged_monster = monster
@@ -22,7 +23,18 @@ class InputManager:
 
         elif event.type == pygame.MOUSEMOTION and self.dragged_monster is not None:
             mouse_pos = pygame.Vector2(event.pos)
-            self.dragged_monster.pos = mouse_pos - self.drag_offset
+            target_pos = mouse_pos - self.drag_offset
+            desired_pos = target_pos - self.dragged_monster.pos
+            self.dragged_monster.pos += desired_pos
+            self.dragged_monster.pos.x = max(
+                18,
+                min(1262, self.dragged_monster.pos.x),
+            )
+            self.dragged_monster.pos.y = max(
+                18,
+                min(702, self.dragged_monster.pos.y),
+            )
+            self.dragged_monster.rect.center = self.dragged_monster.pos
 
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             if self.dragged_monster is not None:

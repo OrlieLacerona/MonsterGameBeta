@@ -33,7 +33,7 @@ class MetaProgression:
     MAX_RANKS = {
         "double_speed": 1,
         "squad_capacity": 3,
-        "fortune": 10,
+        "fortune": 15,
         "starting_formation": 3,
         "veteran_recruits": 5,
         "heirloom_abilities": 2,
@@ -62,7 +62,8 @@ class MetaProgression:
         "legendary_resonance": 8,
         "ancient_blood": 8,
         "mythic_velocity": 8,
-        "starfall_pity": 5,
+        "starfall_pity": 10,
+        "hard_mode": 1,
     }
     UPGRADES = {
         "double_speed": "Chrono Spindle",
@@ -97,13 +98,14 @@ class MetaProgression:
         "ancient_blood": "Ancient Blood",
         "mythic_velocity": "Mythic Velocity",
         "starfall_pity": "Starfall Pity",
+        "hard_mode": "Apex Protocol",
     }
     UPGRADE_DESCRIPTIONS = {
         "double_speed": "Permanently unlocks optional 2x and 3x game speeds.",
         "squad_capacity": "Adds one permanent squad slot each rank.",
-        "fortune": "Improves odds of finding higher monster rarities.",
+        "fortune": "Greatly improves odds of finding higher monster rarities.",
         "starting_formation": "Begin each run with more Common allies.",
-        "veteran_recruits": "New monsters arrive with extra levels.",
+        "veteran_recruits": "New monsters arrive with two extra levels per rank.",
         "heirloom_abilities": "New monsters start with stronger natural abilities.",
         "inheritance_slots": "Adds inherited-ability slots to every monster.",
         "extra_summon_choice": "See one extra monster at every level-up.",
@@ -117,20 +119,21 @@ class MetaProgression:
         "ward_runes": "Reduce all incoming damage.",
         "healing_grace": "All healing received is stronger.",
         "essence_cache": "Start every run with extra Essence.",
-        "salvagers_mark": "Successful level-up choices grant extra Essence.",
-        "alchemists_touch": "Convert unwanted monsters for more Essence.",
+        "salvagers_mark": "Successful level-up choices grant significantly more Essence.",
+        "alchemists_touch": "Convert unwanted monsters for substantially more Essence.",
         "boss_bounty": "Boss defeats grant more Essence.",
         "legacy_tithe": "Earn bonus Legacy Shards after each run.",
         "xp_scholar": "Gain more experience from defeated enemies.",
         "phoenix_sigil": "Once per run, revive one fallen squad member.",
-        "ascendant_training": "Epic and Legendary recruits start with extra levels.",
+        "ascendant_training": "Epic and Legendary recruits start with substantially more levels.",
         "arcane_reach": "Abilities can target enemies from farther away.",
-        "essence_scavenger": "Every ten kills grant bonus Essence.",
+        "essence_scavenger": "Every ten kills grant substantial bonus Essence.",
         "boss_bane": "Bosses take increased damage from all sources.",
         "legendary_resonance": "Legendary monsters deal even more ability damage.",
         "ancient_blood": "Legendary monsters take substantially less damage.",
         "mythic_velocity": "Legendary monsters move and attack faster.",
-        "starfall_pity": "Guarantees a Legendary option after enough dry level-ups.",
+        "starfall_pity": "Makes Legendary pity arrive much sooner.",
+        "hard_mode": "Unlocks hard mode, starting runs near late-game pressure.",
     }
     PAGES = (
         ("FOUNDATIONS", (
@@ -172,6 +175,7 @@ class MetaProgression:
             "ancient_blood",
             "mythic_velocity",
             "starfall_pity",
+            "hard_mode",
         )),
     )
     UPGRADE_COST_CURVES = {
@@ -207,6 +211,7 @@ class MetaProgression:
         "ancient_blood": (10, 5),
         "mythic_velocity": (8, 4),
         "starfall_pity": (18, 8),
+        "hard_mode": (80, 0),
     }
     UPGRADE_COSTS = _build_upgrade_costs(MAX_RANKS, UPGRADE_COST_CURVES)
     UPGRADE_PAGES = _build_upgrade_pages(PAGES)
@@ -314,6 +319,10 @@ class MetaProgression:
     @property
     def double_speed_unlocked(self) -> bool:
         return self.upgrades["double_speed"] > 0
+
+    @property
+    def hard_mode_unlocked(self) -> bool:
+        return self.upgrades["hard_mode"] > 0
 
     def purchase_upgrade(self, name: str) -> bool:
         cost = self.upgrade_cost(name)

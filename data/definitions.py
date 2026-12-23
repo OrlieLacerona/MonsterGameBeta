@@ -464,10 +464,10 @@ for _definition in MONSTER_DEFINITIONS.values():
     _is_melee = _definition["range"] <= MELEE_RANGE_THRESHOLD
     _definition["attack_style"] = "melee" if _is_melee else "ranged"
     if _is_melee:
-        _definition["hp"] = round(_definition["hp"] * 1.4)
-        _definition["damage"] = round(_definition["damage"] * 1.6)
-        _definition["attack_speed"] = round(_definition["attack_speed"] * 1.2, 2)
-        _definition["movement"] = round(_definition["movement"] * 1.2)
+        _definition["hp"] = round(_definition["hp"] * 1.55)
+        _definition["damage"] = round(_definition["damage"] * 1.75)
+        _definition["attack_speed"] = round(_definition["attack_speed"] * 1.32, 2)
+        _definition["movement"] = round(_definition["movement"] * 1.28)
         _definition["growth"]["hp"] = round(_definition["growth"]["hp"] * 1.4, 1)
         _definition["growth"]["damage"] = round(_definition["growth"]["damage"] * 1.6, 1)
         _definition["growth"]["attack_speed"] = round(

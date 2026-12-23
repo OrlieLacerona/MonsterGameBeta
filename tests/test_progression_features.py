@@ -23,7 +23,9 @@ from data.definitions import (
 from entities.enemy import Enemy
 from entities.monster import Monster
 from game.game_manager import GameManager
+from game.input_manager import InputManager
 from settings import WINDOW_HEIGHT, WINDOW_WIDTH
+from settings import VERSION
 from systems.ability_system import AbilitySystem
 from systems.combat_system import CombatSystem
 from systems.essence_system import EssenceSystem
@@ -31,6 +33,7 @@ from systems.inheritance_system import InheritanceSystem
 from systems.meta_progression import MetaProgression
 from systems.summoning_system import SummoningSystem
 from systems.wave_manager import WaveManager
+from systems.encyclopedia import Encyclopedia
 
 
 class BrowserDisplayTests(unittest.TestCase):
@@ -102,6 +105,90 @@ class NerdModeTests(unittest.TestCase):
         self.assertIn("Damage", game._ability_detail_text("Fireball", 1, monster))
 
 
+class AbilityTierTests(unittest.TestCase):
+    def test_pounce_tiers_add_distinct_chain_hits(self) -> None:
+        for tier, expected_links in ((1, 1), (2, 2), (3, 3)):
+            with self.subTest(tier=tier):
+                monster = Monster("Ember Fox", 100, 100, "Common")
+                monster.natural_ability["tier"] = tier
+                monster.ability_cooldowns = {
+                    f"{id(monster)}:Foxfire Pounce": 0.0,
+                }
+                enemy = Enemy(180, 100)
+                ability_system = AbilitySystem()
+
+                ability_system.update(0.016, [monster], [enemy])
+
+                self.assertEqual(len(ability_system.effect_links), expected_links)
+                self.assertEqual(
+                    len(ability_system.effect_rings),
+                    expected_links,
+                )
+
+    def test_fireball_tiers_gain_split_and_splash_mechanics(self) -> None:
+        for tier, expected_shots, expected_splash in ((1, 1, 0), (2, 3, 0), (3, 3, 55)):
+            with self.subTest(tier=tier):
+                monster = Monster("Fire Slime", 100, 100, "Common")
+                monster.natural_ability["tier"] = tier
+                ability_system = AbilitySystem()
+
+                ability_system.update(0.016, [monster], [Enemy(200, 100)])
+
+                self.assertEqual(len(ability_system.fireballs), expected_shots)
+                splash_radii = {fireball["splash_radius"] for fireball in ability_system.fireballs}
+                self.assertEqual(splash_radii, {expected_splash})
+
+    def test_lightning_tiers_chain_and_stun_nearby_targets(self) -> None:
+        monster = Monster("Storm Bird", 100, 100, "Common")
+        monster.natural_ability["tier"] = 3
+        enemies = [Enemy(180, 100), Enemy(210, 100), Enemy(240, 100)]
+        ability_system = AbilitySystem()
+
+        ability_system.update(0.016, [monster], enemies)
+
+        self.assertGreaterEqual(len(ability_system.lightning_bolts), 3)
+        self.assertTrue(all(enemy.stun_timer > 0 for enemy in enemies[1:]))
+
+    def test_healing_and_guard_tiers_gain_team_mechanics(self) -> None:
+        healer = Monster("Forest Golem", 100, 100, "Common")
+        healer.natural_ability["tier"] = 3
+        ally = Monster("Fire Slime", 130, 100, "Common")
+        ally.hp = ally.max_hp * 0.5
+        hp_before = ally.hp
+        ability_system = AbilitySystem()
+
+        ability_system.update(0.016, [healer, ally], [Enemy(220, 100)])
+
+        self.assertGreater(ally.hp, hp_before)
+        self.assertGreater(ally.shield_timer, 0)
+
+        guard = Monster("Stone Beetle", 100, 100, "Common")
+        guard.natural_ability["tier"] = 3
+        nearby = Monster("Fire Slime", 130, 100, "Common")
+        guard_system = AbilitySystem()
+
+        guard_system.update(0.016, [guard, nearby], [Enemy(220, 100)])
+
+        self.assertGreater(guard.shield_timer, 0)
+        self.assertGreater(nearby.shield_timer, 0)
+
+    def test_version_is_0_1(self) -> None:
+        self.assertEqual(VERSION, "0.1")
+
+
+class EncyclopediaTests(unittest.TestCase):
+    def test_enemy_kills_unlock_at_their_threshold(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            encyclopedia = Encyclopedia(Path(directory) / "encyclopedia.json")
+            enemy = SimpleNamespace(boss=False, variant="HUNTER")
+            for _ in range(4):
+                encyclopedia.record_enemy_kill(enemy)
+            self.assertFalse(encyclopedia.is_enemy_unlocked("HUNTER"))
+            encyclopedia.record_enemy_kill(enemy)
+            self.assertTrue(encyclopedia.is_enemy_unlocked("HUNTER"))
+
+
+
 class BossPressureTests(unittest.TestCase):
     def test_boss_pauses_spawning_and_escalates_over_two_minutes(self) -> None:
         waves = WaveManager()
@@ -117,7 +204,7 @@ class BossPressureTests(unittest.TestCase):
         self.assertGreater(boss.attack_damage, initial_damage)
         self.assertGreater(boss.movement_speed, initial_speed)
 
-        waves.update(100.0)
+        waves.update(108.0)
 
         self.assertEqual(boss.boss_pressure_stage, 6)
         self.assertTrue(boss.boss_pressure_overdue)
@@ -127,9 +214,23 @@ class BossPressureTests(unittest.TestCase):
         waves = WaveManager()
         waves.spawn_boss(1)
         self.assertEqual(waves.boss_arrival_message, "BOSS ARRIVED")
+        self.assertEqual(waves.enemies[0].boss_role, "RAVAGER")
 
+        waves = WaveManager()
         waves.spawn_boss(3)
         self.assertEqual(waves.boss_arrival_message, "FINAL BOSS ARRIVED")
+        self.assertEqual(waves.enemies[0].boss_role, "TYRANT")
+
+    def test_bosses_continue_spawning_after_the_three_minute_sequence(self) -> None:
+        waves = WaveManager()
+        waves.elapsed = 270
+        waves.update(0.0)
+
+        self.assertEqual(len(waves.enemies), 1)
+        self.assertTrue(waves.enemies[0].boss)
+        self.assertEqual(waves.enemies[0].boss_role, "RAVAGER")
+        self.assertEqual(waves.recurring_boss_cycle, 5)
+        self.assertEqual(waves.next_recurring_boss_elapsed, 360)
 
     def test_difficulty_stays_gentle_then_accelerates_in_late_game(self) -> None:
         waves = WaveManager()
@@ -137,11 +238,119 @@ class BossPressureTests(unittest.TestCase):
         mid = waves._difficulty_for_elapsed(180)
         late_start = waves._difficulty_for_elapsed(300)
         late = waves._difficulty_for_elapsed(600)
+        extreme = waves._difficulty_for_elapsed(900)
 
         self.assertLess(early, 1.3)
+        self.assertGreater(mid, 1.7)
         self.assertLess(mid, 2.0)
         self.assertAlmostEqual(late_start, 2.25)
-        self.assertGreater(late, 7.0)
+        self.assertGreater(late, 18.0)
+        self.assertGreater(extreme, late * 2.5)
+
+    def test_chain_hunter_population_limit_scales_up(self) -> None:
+        waves = WaveManager()
+        early_limit = waves.max_chain_hunters
+        waves.elapsed = 300
+        mid_limit = waves.max_chain_hunters
+        waves.elapsed = 600
+        late_limit = waves.max_chain_hunters
+
+        self.assertEqual(early_limit, 3)
+        self.assertEqual(mid_limit, 5)
+        self.assertEqual(late_limit, 8)
+
+    def test_regular_enemy_population_limit_scales_to_extreme_late_game(self) -> None:
+        waves = WaveManager()
+        early_limit = waves.max_regular_enemies
+        waves.elapsed = 300
+        mid_limit = waves.max_regular_enemies
+        waves.elapsed = 600
+        late_limit = waves.max_regular_enemies
+        waves.elapsed = 900
+        extreme_limit = waves.max_regular_enemies
+
+        self.assertLess(early_limit, mid_limit)
+        self.assertLess(mid_limit, late_limit)
+        self.assertGreater(extreme_limit, 70)
+        self.assertLessEqual(extreme_limit, 120)
+
+    def test_boss_pursuit_speed_grows_and_hunt_mode_speeds_it_more(self) -> None:
+        boss = Enemy(100, 100, boss=True, boss_role="RAVAGER")
+        initial_speed = boss.boss_speed_multiplier()
+        boss.update_boss_timers(30.0)
+        pursuit_speed = boss.boss_speed_multiplier()
+        boss.boss_hunt_duration = 3.0
+        hunt_speed = boss.boss_speed_multiplier()
+
+        self.assertGreater(pursuit_speed, initial_speed)
+        self.assertGreater(hunt_speed, pursuit_speed)
+
+    def test_special_enemy_variants_have_distinct_sizes_and_labels(self) -> None:
+        variants = ("ELITE", "SWIFT", "BRUTE", "RANGER", "HUNTER")
+        enemies = [Enemy(100, 100, variant=variant) for variant in variants]
+
+        self.assertEqual(
+            [enemy.special_title for enemy in enemies],
+            ["Elite", "Skirmisher", "Bulwark", "Hexcaster", "Chain Hunter"],
+        )
+        self.assertEqual(len({enemy.radius for enemy in enemies}), 5)
+        self.assertGreater(enemies[1].movement_speed, enemies[2].movement_speed)
+
+    def test_chain_hunter_marks_and_slow_pulls_a_dragged_monster(self) -> None:
+        hunter = Enemy(100, 100, variant="HUNTER")
+        monster = Monster("Storm Bird", 240, 100, "Common")
+        monster.dragging = True
+        combat = CombatSystem()
+        starting_position = monster.pos.copy()
+
+        combat.update(0.016, [monster], [hunter])
+
+        self.assertGreater(starting_position.distance_to(monster.pos), 0)
+        self.assertGreater(monster.hunter_mark_timer, 0)
+        self.assertAlmostEqual(hunter.hunter_cooldown, 5.5)
+        self.assertTrue(combat.chain_links)
+
+    def test_dragged_monster_cannot_use_abilities(self) -> None:
+        monster = Monster("Storm Bird", 100, 100, "Common")
+        monster.dragging = True
+        enemy = Enemy(180, 100)
+        ability_system = AbilitySystem()
+
+        ability_system.update(0.016, [monster], [enemy])
+
+        self.assertFalse(ability_system.lightning_bolts)
+
+    def test_hexcaster_curses_a_monster_as_undraggable_without_marking(self) -> None:
+        hexcaster = Enemy(100, 100, variant="RANGER")
+        hexcaster.attack_cooldown = 0
+        monster = Monster("Storm Bird", 180, 100, "Common")
+        combat = CombatSystem()
+
+        combat.update(0.016, [monster], [hexcaster])
+
+        self.assertAlmostEqual(monster.hex_curse_timer, 2.5)
+        self.assertEqual(monster.hunter_mark_timer, 0)
+
+    def test_hex_curse_prevents_dragging(self) -> None:
+        cursed = Monster("Comet Hare", 100, 100, "Common")
+        cursed.hex_curse_timer = 2.5
+        input_manager = InputManager()
+
+        input_manager.handle_event(
+            pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(100, 100)),
+            [cursed],
+        )
+
+        self.assertIsNone(input_manager.dragged_monster)
+
+    def test_control_anchor_resists_stun_root_and_pull(self) -> None:
+        anchor = Enemy(100, 100, variant="ANCHOR")
+        anchor.apply_stun(3.0)
+        anchor.apply_root(3.0)
+
+        self.assertLessEqual(anchor.stun_timer, 1.05)
+        self.assertLessEqual(anchor.root_timer, 1.05)
+        self.assertAlmostEqual(anchor.pull_resistance, 0.70)
 
     def test_boss_control_resistance_prevents_permanent_stun_lock(self) -> None:
         boss = Enemy(100, 100, boss=True)
@@ -175,10 +384,52 @@ class GameManagerFeatureTests(unittest.TestCase):
         self.game.meta_progression = MetaProgression(
             Path(self.temp_directory.name) / "profile.json"
         )
+        self.game.encyclopedia = Encyclopedia(
+            Path(self.temp_directory.name) / "encyclopedia.json"
+        )
+        self.game.start_new_run()
+        self.game.state = "menu"
+        self.game.has_active_run = False
         self.assertEqual(self.game.max_squad_capacity, 2)
 
     def tearDown(self) -> None:
         self.temp_directory.cleanup()
+
+    def test_mythic_meta_page_scroll_reaches_hard_mode(self) -> None:
+        mythic_upgrades = MetaProgression.PAGES[3][1]
+        self.assertEqual(len(mythic_upgrades), 9)
+        self.game.meta_page = 3
+        self.game.meta_scroll = 0
+        self.game._handle_meta_event(
+            pygame.event.Event(
+                pygame.MOUSEBUTTONDOWN,
+                button=1,
+                pos=self.game._meta_scroll_next_rect().center,
+            )
+        )
+        self.assertEqual(self.game.meta_scroll, 1)
+        self.assertEqual(
+            mythic_upgrades[
+                self.game.meta_scroll * 8:
+                self.game.meta_scroll * 8 + 8
+            ][0],
+            "hard_mode",
+        )
+
+    def test_hard_mode_starts_near_late_game_pressure(self) -> None:
+        self.game.meta_progression.upgrades["hard_mode"] = 1
+        self.game.hard_mode_enabled = True
+        self.game.start_new_run()
+
+        self.assertEqual(self.game.wave_manager.elapsed, 300)
+        self.assertGreaterEqual(
+            len(self.game.wave_manager.enemies),
+            12,
+        )
+        self.assertGreaterEqual(
+            self.game.wave_manager.difficulty,
+            2.25,
+        )
 
     def click(self, position: tuple[int, int]) -> None:
         event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=position)
@@ -209,6 +460,17 @@ class GameManagerFeatureTests(unittest.TestCase):
         self.click(self.game._speed_toggle_rect().center)
         self.assertEqual(self.game.game_speed, 1.0)
 
+    def test_escape_exits_and_disables_tutorial(self) -> None:
+        self.click(self.game._menu_tutorial_rect().center)
+        self.assertTrue(self.game.tutorial_active)
+
+        self.game.handle_event(
+            pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE)
+        )
+
+        self.assertFalse(self.game.tutorial_active)
+        self.assertEqual(self.game.state, "menu")
+
     def test_optional_tutorial_starts_an_interactive_run(self) -> None:
         self.assertEqual(self.game.state, "menu")
 
@@ -216,6 +478,8 @@ class GameManagerFeatureTests(unittest.TestCase):
         self.assertEqual(self.game.state, "playing")
         self.assertTrue(self.game.tutorial_active)
         self.assertEqual(self.game.tutorial_step, 0)
+        normal_essence = self.game.meta_progression.upgrades["essence_cache"] * 6
+        self.assertEqual(self.game.essence_system.essence, normal_essence)
 
         monster = self.game.monsters[0]
         self.game.input_manager.dragged_monster = monster
@@ -257,6 +521,21 @@ class GameManagerFeatureTests(unittest.TestCase):
         self.assertEqual(self.game.tutorial_step, 5)
         self.assertFalse(self.game.tutorial_active)
         self.assertEqual(self.game.state, "playing")
+
+    def test_replay_preserves_starting_party_until_game_over(self) -> None:
+        first_party = [monster.species_id for monster in self.game.monsters]
+
+        self.game.start_new_run()
+        replay_party = [monster.species_id for monster in self.game.monsters]
+
+        self.assertEqual(replay_party, first_party)
+
+        for monster in self.game.monsters:
+            monster.alive = False
+        self.game.update(0.016)
+
+        self.assertTrue(self.game.game_over)
+        self.assertTrue(self.game.reroll_starting_party)
 
     def test_control_mode_can_be_switched_or_auto_detected(self) -> None:
         self.game.mobile_pointer_detected = False
@@ -681,7 +960,7 @@ class MetaProgressionTests(unittest.TestCase):
             self.assertEqual(profile.legacy_shards, 17)
             self.assertEqual(profile.upgrades["tempered_blades"], 5)
             self.assertEqual(profile.upgrades["ironblood"], 2)
-            self.assertEqual(len(profile.upgrades), 32)
+            self.assertEqual(len(profile.upgrades), 33)
 
     def test_squad_capacity_has_two_slots_then_expands_to_five(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -700,7 +979,7 @@ class MetaProgressionTests(unittest.TestCase):
             for weights in profiles
         ]
         self.assertEqual(profiles[0], (98.8, 1.0, 0.15, 0.04, 0.01))
-        self.assertEqual(profiles[-1], (70, 16, 9, 3.5, 1.5))
+        self.assertEqual(profiles[-1], (22.0, 26.0, 21.5, 18.0, 12.5))
         self.assertEqual(
             tuple(RARITIES[rarity]["probability"] for rarity in RARITIES),
             profiles[0],
@@ -714,8 +993,8 @@ class MetaProgressionTests(unittest.TestCase):
 
     def test_enemy_pressure_is_meaningful_but_not_extreme(self) -> None:
         enemy = Enemy(100, 100)
-        self.assertEqual(enemy.max_hp, 55)
-        self.assertEqual(enemy.attack_damage, 7.5)
+        self.assertEqual(enemy.max_hp, 62)
+        self.assertEqual(enemy.attack_damage, 9.0)
 
         waves = WaveManager()
         waves.elapsed = 60
@@ -748,9 +1027,9 @@ class MetaProgressionTests(unittest.TestCase):
                 monster_display_name(option["name"], option["rarity"]),
             )
 
-    def test_meta_progression_has_four_pages_of_eight_upgrades(self) -> None:
-        self.assertEqual(len(MetaProgression.UPGRADES), 32)
-        self.assertEqual([len(upgrades) for _, upgrades in MetaProgression.PAGES], [8, 8, 8, 8])
+    def test_meta_progression_has_four_pages_of_upgrades(self) -> None:
+        self.assertEqual(len(MetaProgression.UPGRADES), 33)
+        self.assertEqual([len(upgrades) for _, upgrades in MetaProgression.PAGES], [8, 8, 8, 9])
         self.game.state = "meta"
 
         self.game._draw_meta()
@@ -826,10 +1105,10 @@ class MetaProgressionTests(unittest.TestCase):
 
         monster = self.game._create_monster("Storm Bird", 100, 100, "Legendary")
 
-        self.assertEqual(monster.level, 3)
-        self.assertAlmostEqual(monster.ability_range_multiplier, 1.32)
-        self.assertAlmostEqual(monster.ability_damage_multiplier, 1.64)
-        self.assertAlmostEqual(monster.damage_reduction, 0.24)
+        self.assertEqual(monster.level, 5)
+        self.assertAlmostEqual(monster.ability_range_multiplier, 1.48)
+        self.assertAlmostEqual(monster.ability_damage_multiplier, 1.96)
+        self.assertAlmostEqual(monster.damage_reduction, 0.36)
         self.assertGreater(monster.attack_speed, 3.5 * 1.55)
         self.assertGreater(monster.movement_speed, 115)
 
@@ -839,7 +1118,7 @@ class MetaProgressionTests(unittest.TestCase):
             self.game._award_scavenger_essence()
         self.assertEqual(self.game.essence_system.essence, 0)
         self.game._award_scavenger_essence()
-        self.assertEqual(self.game.essence_system.essence, 4)
+        self.assertEqual(self.game.essence_system.essence, 8)
 
         self.game.meta_progression.upgrades["boss_bane"] = 10
         self.game.state = "playing"
@@ -848,10 +1127,10 @@ class MetaProgressionTests(unittest.TestCase):
 
         self.game.update(0.01)
 
-        self.assertAlmostEqual(boss.boss_damage_taken_multiplier, 1.4)
+        self.assertAlmostEqual(boss.boss_damage_taken_multiplier, 1.6)
         boss_hp = boss.hp
         boss.take_damage(10)
-        self.assertAlmostEqual(boss.hp, boss_hp - 14)
+        self.assertAlmostEqual(boss.hp, boss_hp - 16)
 
     def test_sleeping_monster_walks_heals_and_stays_vulnerable(self) -> None:
         monster = Monster("Storm Bird", 100, 100, "Common")
@@ -887,6 +1166,24 @@ class MetaProgressionTests(unittest.TestCase):
         self.assertEqual(monster.natural_ability["tier"], tier_before + 1)
         self.assertEqual(self.game.essence_system.essence, 0)
 
+    def test_melee_monsters_cleave_and_take_less_damage(self) -> None:
+        melee = Monster("Marsh Colossus", 100, 100, "Common")
+        melee.attack_cooldown = 0
+        primary = Enemy(130, 100)
+        secondary = Enemy(170, 100)
+        combat = CombatSystem()
+        primary_hp = primary.hp
+        secondary_hp = secondary.hp
+
+        combat.update(0.016, [melee], [primary, secondary])
+
+        self.assertLess(primary.hp, primary_hp)
+        self.assertLess(secondary.hp, secondary_hp)
+
+        melee_hp = melee.hp
+        melee.take_damage(100)
+        self.assertGreater(melee.hp, melee_hp - 100)
+
     def test_melee_monsters_passively_regenerate_faster(self) -> None:
         melee = Monster("Marsh Colossus", 100, 100, "Common")
         ranged = Monster("Moon Jelly", 100, 100, "Common")
@@ -898,7 +1195,7 @@ class MetaProgressionTests(unittest.TestCase):
 
         self.assertAlmostEqual(
             melee.hp - 10,
-            melee.max_hp * 0.012,
+            melee.max_hp * 0.018,
         )
         self.assertAlmostEqual(
             ranged.hp - 10,
@@ -1012,17 +1309,17 @@ class MetaProgressionTests(unittest.TestCase):
             "ward_runes": 8,
         })
         monster = self.game._create_monster("Storm Bird", 100, 100, "Common")
-        self.assertAlmostEqual(monster.ability_damage_multiplier, 1.35)
-        self.assertAlmostEqual(monster.ability_cooldown_multiplier, 0.8)
-        self.assertAlmostEqual(monster.healing_received_multiplier, 1.4)
-        self.assertAlmostEqual(monster.damage_reduction, 0.16)
+        self.assertAlmostEqual(monster.ability_damage_multiplier, 1.5)
+        self.assertAlmostEqual(monster.ability_cooldown_multiplier, 0.72)
+        self.assertAlmostEqual(monster.healing_received_multiplier, 1.6)
+        self.assertAlmostEqual(monster.damage_reduction, 0.24)
 
     def test_choice_essence_and_conversion_upgrades_apply(self) -> None:
         self.game.meta_progression.upgrades["salvagers_mark"] = 4
         self.game.meta_progression.upgrades["alchemists_touch"] = 5
         self.assertEqual(self.game._award_choice_essence(), 9)
-        self.assertEqual(self.game._conversion_reward("Common"), 4)
-        self.assertEqual(self.game._conversion_reward("Legendary"), 42)
+        self.assertEqual(self.game._conversion_reward("Common"), 5)
+        self.assertEqual(self.game._conversion_reward("Legendary"), 49)
 
     def test_ability_damage_cooldown_and_healing_modifiers_are_consumed(self) -> None:
         baseline_caster = Monster("Storm Bird", 100, 100, "Common")
