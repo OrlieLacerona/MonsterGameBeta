@@ -10,6 +10,13 @@ from settings import FPS, TITLE, WINDOW_HEIGHT, WINDOW_WIDTH
 _browser_canvas_size: tuple[int, int] | None = None
 
 
+def _create_display() -> pygame.Surface:
+    return pygame.display.set_mode(
+        (WINDOW_WIDTH, WINDOW_HEIGHT),
+        pygame.SCALED | pygame.RESIZABLE,
+    )
+
+
 def _configure_browser_canvas() -> None:
     global _browser_canvas_size
     if sys.platform != "emscripten":
@@ -18,6 +25,11 @@ def _configure_browser_canvas() -> None:
     import platform
 
     canvas = platform.window.canvas
+    document = platform.window.document
+    document.documentElement.style.setProperty("overflow", "hidden", "important")
+    document.body.style.setProperty("overflow", "hidden", "important")
+    document.body.style.setProperty("background-color", "#18221e", "important")
+
     width = platform.window.innerWidth
     height = platform.window.innerHeight
     size = (width, height)
@@ -26,6 +38,14 @@ def _configure_browser_canvas() -> None:
     _browser_canvas_size = size
 
     style = canvas.style
+    style.setProperty("position", "fixed", "important")
+    style.setProperty("display", "block", "important")
+    style.setProperty("object-fit", "contain", "important")
+    style.setProperty("image-rendering", "auto", "important")
+    style.setProperty("top", "0", "important")
+    style.setProperty("left", "0", "important")
+    style.setProperty("right", "0", "important")
+    style.setProperty("bottom", "0", "important")
     if width < height:
         canvas_width = width * 16 / 9
         canvas_height = width
@@ -39,17 +59,17 @@ def _configure_browser_canvas() -> None:
         scale = min(width / WINDOW_WIDTH, height / WINDOW_HEIGHT)
         canvas_width = WINDOW_WIDTH * scale
         canvas_height = WINDOW_HEIGHT * scale
-        style.setProperty("margin", "auto", "important")
+        style.setProperty("margin", "0", "important")
         style.removeProperty("transform")
 
-    style.setProperty("width", f"{canvas_width}px", "important")
-    style.setProperty("height", f"{canvas_height}px", "important")
+    style.setProperty("width", f"{canvas_width:g}px", "important")
+    style.setProperty("height", f"{canvas_height:g}px", "important")
 
 
 async def main() -> None:
     pygame.init()
     pygame.display.set_caption(TITLE)
-    screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
+    screen = _create_display()
     clock = pygame.time.Clock()
     game = GameManager(screen)
     await asyncio.sleep(0)

@@ -99,7 +99,7 @@ class MetaProgression:
         "starfall_pity": "Starfall Pity",
     }
     UPGRADE_DESCRIPTIONS = {
-        "double_speed": "Permanently unlocks optional 2x game speed.",
+        "double_speed": "Permanently unlocks optional 2x and 3x game speeds.",
         "squad_capacity": "Adds one permanent squad slot each rank.",
         "fortune": "Improves odds of finding higher monster rarities.",
         "starting_formation": "Begin each run with more Common allies.",
@@ -175,7 +175,7 @@ class MetaProgression:
         )),
     )
     UPGRADE_COST_CURVES = {
-        "double_speed": (8, 0),
+        "double_speed": (40, 0),
         "squad_capacity": (5, 4),
         "fortune": (4, 1),
         "starting_formation": (6, 8),

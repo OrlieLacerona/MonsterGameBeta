@@ -1,21 +1,21 @@
 RARITIES = {
     "Common": {
-        "probability": 96.5, "inherited_slots": 1, "max_level": 10,
+        "probability": 98.8, "inherited_slots": 1, "max_level": 10,
         "stat_multiplier": 1.0, "starting_ability_tier": 1,
         "color": (190, 190, 190),
     },
     "Uncommon": {
-        "probability": 3.0, "inherited_slots": 2, "max_level": 15,
+        "probability": 1.0, "inherited_slots": 2, "max_level": 15,
         "stat_multiplier": 1.35, "starting_ability_tier": 1,
         "color": (94, 204, 112),
     },
     "Rare": {
-        "probability": 0.4, "inherited_slots": 3, "max_level": 20,
+        "probability": 0.15, "inherited_slots": 3, "max_level": 20,
         "stat_multiplier": 1.8, "starting_ability_tier": 2,
         "color": (87, 160, 255),
     },
     "Epic": {
-        "probability": 0.09, "inherited_slots": 4, "max_level": 25,
+        "probability": 0.04, "inherited_slots": 4, "max_level": 25,
         "stat_multiplier": 2.5, "starting_ability_tier": 2,
         "color": (178, 112, 255),
     },
@@ -307,22 +307,13 @@ ABILITY_DEFINITIONS = {
         "cooldown": 8.5, "kind": "gravity_well", "damage_multiplier": 0.55,
         "description": "Pulls enemies inward and damages them over time.", "legendary_only": True,
     },
-    "Healing Rain": {
-        "cooldown": 9.0, "kind": "healing_rain", "base_healing": 6,
-        "damage_multiplier": 0,
-        "description": "Gradually heals the squad in a wide area.",
-    },
     "Root Snare": {
         "cooldown": 5.5, "kind": "root_snare", "damage_multiplier": 1.15,
         "description": "Roots a group of enemies in place.",
     },
     "Thorn Volley": {
         "cooldown": 4.0, "kind": "thorn_volley", "damage_multiplier": 1.65,
-        "description": "Fires a fan of piercing thorns.",
-    },
-    "Echo Shot": {
-        "cooldown": 4.8, "kind": "echo_shot", "damage_multiplier": 1.75,
-        "description": "Strikes several foes with quick arcane echoes.",
+        "description": "Fires rotating thorns that poison enemies.",
     },
     "Solar Pulse": {
         "cooldown": 7.0, "kind": "solar_pulse", "damage_multiplier": 1.15,
@@ -352,40 +343,7 @@ ABILITY_DEFINITIONS = {
 
 _SIGNATURE_ABILITIES = {
     "Foxfire Pounce": ("pounce", 5.2, 1.35, "Leaps to the nearest foe and lands a pouncing foxfire strike.", False),
-    "Bramble Bloom": ("burst", 6.0, 1.45, "Explodes into brambles around a nearby enemy.", False),
-    "Thunderclap Charge": ("charge", 6.0, 1.2, "Charges into a foe, then releases a close-range shockwave.", False),
-    "Magma Shell": ("ward", 8.0, 0.0, "Wraps the squad in a brief protective shell.", False),
-    "Wispfire Flicker": ("volley", 4.8, 1.35, "Sends quick wisps of flame into several foes.", False),
-    "Ironbark Bulwark": ("ward", 8.5, 0.0, "Raises a tough, squad-wide defensive ward.", False),
-    "Tidal Mend": ("mend", 6.5, 0.0, "Restores squad health with a cool tide of energy.", False),
-    "Sporeburst Bloom": ("burst", 6.0, 1.4, "Detonates a cloud of spores around a target.", False),
-    "Dune Eruption": ("surge", 5.8, 1.55, "Bursts from the ground in a ring of sand and stone.", False),
-    "Winterglass Lance": ("beam", 4.5, 1.75, "Pierces a line of foes with frozen light.", False),
-    "Crystal Carapace": ("ward", 8.0, 0.0, "Gives the squad a protective crystal guard.", False),
-    "Skyshard Barrage": ("volley", 5.0, 1.45, "Rains bright shards onto several enemies.", False),
-    "Deepcurrent Arc": ("beam", 4.7, 1.65, "Sweeps a piercing arc of deep-sea energy through foes.", False),
-    "Chromatic Spiral": ("volley", 5.0, 1.5, "Unleashes a spiral of colorful strikes at several foes.", False),
-    "Moonpearl Grace": ("mend", 6.5, 0.0, "Mends the squad with soothing moonlight.", False),
-    "Marshrot Grasp": ("snare", 6.0, 1.3, "Binds nearby foes in a clinging bog.", False),
-    "Gaze of Stillness": ("snare", 6.5, 1.35, "Freezes a cluster of enemies with a chilling stare.", False),
-    "Startrail Dash": ("dash", 5.0, 1.25, "Dashes through foes in a star-bright streak.", False),
-    "Permafrost Roar": ("nova", 6.5, 1.5, "Stuns and damages foes with a freezing roar.", False),
-    "Rift Slice": ("beam", 4.6, 1.8, "Cuts through a line of enemies with rift energy.", False),
-    "Briarstorm Volley": ("volley", 4.8, 1.55, "Fires thorny projectiles into several enemies.", False),
-    "Sunflare Judgment": ("burst", 6.2, 1.65, "Blasts a target area with a flare of sunlight.", False),
-    "Cyclone Sting": ("contact", 5.2, 1.25, "Closes in and stings one foe with a spinning strike.", False),
-    "Mirequake": ("surge", 5.8, 1.6, "Shakes the nearby ground and damages surrounding foes.", False),
-    "Honeyed Fury": ("contact", 5.0, 1.3, "Punches one nearby foe with honey-bright force.", False),
-    "Aurora Benediction": ("mend", 6.5, 0.0, "Heals the squad beneath a gentle aurora.", False),
-    "Nightshade Hex": ("snare", 6.5, 1.4, "Hexes and roots a group of nearby enemies.", False),
-    "Whirlpool Rush": ("charge", 6.2, 1.15, "Rushes into a foe and bursts into a small whirlpool.", False),
-    "Basalt Aegis": ("ward", 8.0, 0.0, "Hardens the squad with a layer of basalt armor.", False),
-    "Saffron Cyclone": ("tempest", 7.0, 1.45, "Calls a storm of golden wind down on every enemy.", False),
-    "Mirror Image Barrage": ("volley", 5.2, 1.55, "Creates reflected copies that strike several foes.", False),
-    "Coral Bastion": ("ward", 8.0, 0.0, "Raises a coral shield around the squad.", False),
-    "Pollenburst": ("burst", 5.8, 1.5, "Bursts a cloud of golden pollen around a target.", False),
-    "Cavernous Breath": ("beam", 4.8, 1.8, "Scorches a long line of foes with a cave-wyvern blast.", False),
-    "Starfall Palm": ("contact", 5.5, 1.35, "Closes to striking distance and lands a star-bright palm hit.", False),
+    "Impact Strike": ("contact", 4.8, 1.5, "Closes to melee range and lands a heavy direct strike.", False),
     "Thousand Thorn Reign": ("volley", 7.5, 3.2, "Overwhelms several foes with a storm of colossal thorns.", True),
     "Prismatic Cataclysm": ("burst", 8.0, 3.1, "Detonates a crystal blast that stuns the enemies it catches.", True),
     "Caldera Eternal": ("surge", 8.0, 3.2, "Erupts beneath the squad and brands nearby foes with lingering magma.", True),
@@ -397,7 +355,7 @@ _SIGNATURE_ABILITIES = {
     "Gemstone Worldguard": ("ward", 13.0, 0.0, "Shields the squad and restores a portion of its health.", True),
     "Azure Starfire": ("starfire", 6.5, 4.0, "Pierces enemy ranks, then detonates each strike in a cascading starburst.", True),
     "Abyssal Supercoil": ("supercoil", 9.0, 3.1, "Chains abyssal lightning from foe to foe, stunning every link.", True),
-    "Crown of a Thousand Blades": ("volley", 8.0, 3.1, "Hurls a blade storm, then surrounds its caster with orbiting blades.", True),
+    "Crown of a Thousand Blades": ("volley", 8.0, 4.2, "Hurls a devastating blade storm, then surrounds its caster with orbiting blades.", True),
     "Prismatic Serpent's Crown": ("prism_chain", 7.5, 3.6, "Splits into a chromatic serpent that ricochets between enemies.", True),
     "Pearlescent Rebirth": ("mend", 14.0, 0.0, "Heals the squad and wraps each ally in a pearl barrier.", True),
     "Rotmaw Deluge": ("snare", 9.0, 2.9, "Roots foes in several lingering pools of toxic bog water.", True),
@@ -424,6 +382,13 @@ _SIGNATURE_ABILITIES = {
     "Thousand Suns Palm": ("melee_burst", 10.0, 3.0, "Detonates a radiant burst around a close-range palm strike.", True),
 }
 
+_SIGNATURE_PROJECTILES = {
+    "Thousand Thorn Reign": ("thorn", (135, 205, 95)),
+    "Crown of a Thousand Blades": ("blade", (245, 220, 145)),
+    "Spectrum Collapse": ("crystal", (150, 210, 255)),
+    "Tempest Crown Sting": ("lightning", (110, 205, 255)),
+}
+
 for _ability_name, (_effect, _cooldown, _damage, _description, _legendary_only) in _SIGNATURE_ABILITIES.items():
     ABILITY_DEFINITIONS[_ability_name] = {
         "cooldown": _cooldown,
@@ -433,6 +398,10 @@ for _ability_name, (_effect, _cooldown, _damage, _description, _legendary_only) 
         "description": _description,
         "legendary_only": _legendary_only,
     }
+    if _ability_name in _SIGNATURE_PROJECTILES:
+        _projectile_style, _projectile_color = _SIGNATURE_PROJECTILES[_ability_name]
+        ABILITY_DEFINITIONS[_ability_name]["projectile_style"] = _projectile_style
+        ABILITY_DEFINITIONS[_ability_name]["signature_color"] = _projectile_color
 
 _UNIQUE_MONSTER_ABILITIES = {
     "Forest Golem": ("Healing Aura", "Eclipse of Ages"),
@@ -442,72 +411,74 @@ _UNIQUE_MONSTER_ABILITIES = {
     "Venom Toad": ("Poison Cloud", "Blood Moon Feast"),
     "Ember Fox": ("Foxfire Pounce", "Inferno Meteorfall"),
     "Glacier Lynx": ("Frost Nova", "Tempest Requiem"),
-    "Thorn Stag": ("Bramble Bloom", "Thousand Thorn Reign"),
+    "Thorn Stag": ("Root Snare", "Thousand Thorn Reign"),
     "Crystal Moth": ("Arcane Lance", "Prismatic Cataclysm"),
-    "Thunder Ram": ("Thunderclap Charge", "Orbiting Blades"),
-    "Magma Turtle": ("Magma Shell", "Caldera Eternal"),
-    "Lantern Wisp": ("Wispfire Flicker", "Astral Lanternfall"),
-    "Iron Pangolin": ("Ironbark Bulwark", "Adamantine Citadel"),
-    "Moon Jelly": ("Tidal Mend", "Void Singularity"),
-    "Spore Shaman": ("Sporeburst Bloom", "Mycelium Apocalypse"),
-    "Sand Wyrm": ("Dune Eruption", "Dune Sea Devourer"),
-    "Frost Owl": ("Winterglass Lance", "Glacial Nightfall"),
-    "Quartz Crab": ("Crystal Carapace", "Gemstone Worldguard"),
-    "Cobalt Drake": ("Skyshard Barrage", "Azure Starfire"),
-    "Bloom Sprite": ("Healing Rain", "Phoenix Rebirth"),
-    "Star Eel": ("Deepcurrent Arc", "Abyssal Supercoil"),
+    "Thunder Ram": ("Impact Strike", "Orbiting Blades"),
+    "Magma Turtle": ("Stone Guard", "Caldera Eternal"),
+    "Lantern Wisp": ("Healing Aura", "Astral Lanternfall"),
+    "Iron Pangolin": ("Stone Guard", "Adamantine Citadel"),
+    "Moon Jelly": ("Healing Aura", "Void Singularity"),
+    "Spore Shaman": ("Poison Cloud", "Mycelium Apocalypse"),
+    "Sand Wyrm": ("Solar Pulse", "Dune Sea Devourer"),
+    "Frost Owl": ("Frost Nova", "Glacial Nightfall"),
+    "Quartz Crab": ("Stone Guard", "Gemstone Worldguard"),
+    "Cobalt Drake": ("Arcane Lance", "Azure Starfire"),
+    "Bloom Sprite": ("Healing Aura", "Phoenix Rebirth"),
+    "Star Eel": ("Lightning Strike", "Abyssal Supercoil"),
     "Cactus Mantis": ("Thorn Volley", "Crown of a Thousand Blades"),
-    "Ribbon Drake": ("Chromatic Spiral", "Prismatic Serpent's Crown"),
-    "Pearl Kitsune": ("Moonpearl Grace", "Pearlescent Rebirth"),
-    "Bog Hydra": ("Marshrot Grasp", "Rotmaw Deluge"),
+    "Ribbon Drake": ("Arcane Lance", "Prismatic Serpent's Crown"),
+    "Pearl Kitsune": ("Healing Aura", "Pearlescent Rebirth"),
+    "Bog Hydra": ("Poison Cloud", "Rotmaw Deluge"),
     "Sun Beetle": ("Solar Pulse", "Solar Crownfall"),
-    "Violet Basilisk": ("Gaze of Stillness", "Gorgon Eclipse"),
-    "Comet Hare": ("Startrail Dash", "Cometfall Stampede"),
+    "Violet Basilisk": ("Frost Nova", "Gorgon Eclipse"),
+    "Comet Hare": ("Foxfire Pounce", "Cometfall Stampede"),
     "Dusk Gargoyle": ("Root Snare", "Nightspire Doom"),
-    "Rimeback Yak": ("Permafrost Roar", "Everfrost Avalanche"),
-    "Rift Manta": ("Rift Slice", "Rift Tide Collapse"),
-    "Briarcat": ("Briarstorm Volley", "Briarworld Entanglement"),
-    "Pyre Seraph": ("Sunflare Judgment", "Phoenix Crown Ascendant"),
-    "Prism Stag": ("Echo Shot", "Spectrum Collapse"),
-    "Gale Scorpion": ("Cyclone Sting", "Tempest Crown Sting"),
-    "Marsh Colossus": ("Mirequake", "Gravity Well"),
-    "Honey Badger": ("Honeyed Fury", "Unbreakable Fury"),
-    "Aurora Finch": ("Aurora Benediction", "Aurora of Renewal"),
-    "Nightbloom Witch": ("Nightshade Hex", "Eternal Night Garden"),
-    "Feral Koi": ("Whirlpool Rush", "Celestial Koi Torrent"),
-    "Basalt Titan": ("Basalt Aegis", "Mountainheart Cataclysm"),
-    "Saffron Djinn": ("Saffron Cyclone", "Genie's Infinite Storm"),
-    "Mirror Fox": ("Mirror Image Barrage", "Mirror Realm Execution"),
-    "Coral Knight": ("Coral Bastion", "Tidewall of Eternity"),
-    "Pollen Bear": ("Pollenburst", "Bloomquake Blessing"),
-    "Cave Wyvern": ("Cavernous Breath", "Abyssal Dragonflame"),
-    "Starling Monk": ("Starfall Palm", "Thousand Suns Palm"),
+    "Rimeback Yak": ("Frost Nova", "Everfrost Avalanche"),
+    "Rift Manta": ("Arcane Lance", "Rift Tide Collapse"),
+    "Briarcat": ("Thorn Volley", "Briarworld Entanglement"),
+    "Pyre Seraph": ("Fireball", "Phoenix Crown Ascendant"),
+    "Prism Stag": ("Arcane Lance", "Spectrum Collapse"),
+    "Gale Scorpion": ("Thorn Volley", "Tempest Crown Sting"),
+    "Marsh Colossus": ("Impact Strike", "Gravity Well"),
+    "Honey Badger": ("Impact Strike", "Unbreakable Fury"),
+    "Aurora Finch": ("Healing Aura", "Aurora of Renewal"),
+    "Nightbloom Witch": ("Poison Cloud", "Eternal Night Garden"),
+    "Feral Koi": ("Healing Aura", "Celestial Koi Torrent"),
+    "Basalt Titan": ("Stone Guard", "Mountainheart Cataclysm"),
+    "Saffron Djinn": ("Solar Pulse", "Genie's Infinite Storm"),
+    "Mirror Fox": ("Arcane Lance", "Mirror Realm Execution"),
+    "Coral Knight": ("Stone Guard", "Tidewall of Eternity"),
+    "Pollen Bear": ("Healing Aura", "Bloomquake Blessing"),
+    "Cave Wyvern": ("Fireball", "Abyssal Dragonflame"),
+    "Starling Monk": ("Impact Strike", "Thousand Suns Palm"),
 }
 
 for _monster_name, (_regular_ability, _legendary_ability) in _UNIQUE_MONSTER_ABILITIES.items():
     MONSTER_DEFINITIONS[_monster_name]["ability"] = _regular_ability
     MONSTER_DEFINITIONS[_monster_name]["legendary_ability"] = _legendary_ability
 
-# Frontliners need bulk to engage; ranged monsters should attack from closer in.
+# Frontliners need bulk and speed to stay in melee; ranged monsters should attack from closer in.
 MELEE_RANGE_THRESHOLD = 145
 
 for _definition in MONSTER_DEFINITIONS.values():
     _is_melee = _definition["range"] <= MELEE_RANGE_THRESHOLD
     _definition["attack_style"] = "melee" if _is_melee else "ranged"
     if _is_melee:
-        _definition["hp"] = round(_definition["hp"] * 1.35)
-        _definition["damage"] = round(_definition["damage"] * 1.35)
-        _definition["attack_speed"] = round(_definition["attack_speed"] * 1.15, 2)
+        _definition["hp"] = round(_definition["hp"] * 1.4)
+        _definition["damage"] = round(_definition["damage"] * 1.6)
+        _definition["attack_speed"] = round(_definition["attack_speed"] * 1.2, 2)
         _definition["movement"] = round(_definition["movement"] * 1.2)
-        _definition["growth"]["hp"] = round(_definition["growth"]["hp"] * 1.35, 1)
-        _definition["growth"]["damage"] = round(_definition["growth"]["damage"] * 1.35, 1)
+        _definition["growth"]["hp"] = round(_definition["growth"]["hp"] * 1.4, 1)
+        _definition["growth"]["damage"] = round(_definition["growth"]["damage"] * 1.6, 1)
         _definition["growth"]["attack_speed"] = round(
-            _definition["growth"]["attack_speed"] * 1.15, 3
+            _definition["growth"]["attack_speed"] * 1.2, 3
         )
         _definition["growth"]["movement"] = round(_definition["growth"]["movement"] * 1.2, 1)
     elif _definition["range"] >= 150:
         _definition["range"] = round(_definition["range"] * 0.82)
         _definition["growth"]["range"] = round(_definition["growth"]["range"] * 0.7, 1)
+
+    _definition["movement"] = max(_definition["movement"], 80)
 
 STANDARD_MONSTER_NAMES = {
     "Cobalt Drake": "Blue Drake",

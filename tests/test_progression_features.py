@@ -5,14 +5,16 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
 import pygame
 
+import main
 from data.definitions import (
+    ABILITY_DEFINITIONS,
     LEGENDARY_MONSTER_NAMES,
     MONSTER_DEFINITIONS,
     RARITIES,
@@ -28,6 +30,130 @@ from systems.essence_system import EssenceSystem
 from systems.inheritance_system import InheritanceSystem
 from systems.meta_progression import MetaProgression
 from systems.summoning_system import SummoningSystem
+from systems.wave_manager import WaveManager
+
+
+class BrowserDisplayTests(unittest.TestCase):
+    def test_display_uses_scaled_resizable_mode(self) -> None:
+        display = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
+        with patch("main.pygame.display.set_mode", return_value=display) as set_mode:
+            self.assertIs(main._create_display(), display)
+
+        set_mode.assert_called_once_with(
+            (WINDOW_WIDTH, WINDOW_HEIGHT),
+            pygame.SCALED | pygame.RESIZABLE,
+        )
+
+    def test_browser_canvas_fills_the_viewport_without_page_chrome(self) -> None:
+        canvas_style = MagicMock()
+        body_style = MagicMock()
+        html_style = MagicMock()
+        window = SimpleNamespace(
+            canvas=SimpleNamespace(style=canvas_style),
+            document=SimpleNamespace(
+                body=SimpleNamespace(style=body_style),
+                documentElement=SimpleNamespace(style=html_style),
+            ),
+            innerWidth=WINDOW_WIDTH,
+            innerHeight=WINDOW_HEIGHT,
+        )
+
+        with (
+            patch("main.sys.platform", "emscripten"),
+            patch("platform.window", window, create=True),
+            patch.object(main, "_browser_canvas_size", None),
+        ):
+            main._configure_browser_canvas()
+
+        html_style.setProperty.assert_any_call("overflow", "hidden", "important")
+        body_style.setProperty.assert_any_call("overflow", "hidden", "important")
+        canvas_style.setProperty.assert_any_call("position", "fixed", "important")
+        canvas_style.setProperty.assert_any_call("margin", "0", "important")
+        canvas_style.setProperty.assert_any_call("width", "1280px", "important")
+        canvas_style.setProperty.assert_any_call("height", "720px", "important")
+
+
+class NerdModeTests(unittest.TestCase):
+    def test_nerd_mode_switches_between_qualitative_and_exact_stats(self) -> None:
+        pygame.font.init()
+        game = GameManager(pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT)))
+        monster = Monster("Fire Slime", 100, 100, "Common")
+
+        game.nerd_mode = False
+        simple_stats = game._monster_stat_summary(monster)
+        simple_lines = game._monster_stat_lines(monster)
+        self.assertIn("HP ", simple_stats)
+        self.assertIn("DMG ", simple_stats)
+        self.assertNotRegex(simple_stats, r"\d")
+        self.assertEqual(len(simple_lines), 3)
+        self.assertTrue(all(": " in line for line in simple_lines))
+
+        game.nerd_mode = True
+        exact_stats = game._monster_stat_summary(monster)
+        exact_lines = game._monster_stat_lines(monster)
+        self.assertRegex(exact_stats, r"HP \d+/\d+")
+        self.assertRegex(exact_stats, r"DMG \d+")
+        self.assertEqual(len(exact_lines), 3)
+        self.assertRegex(exact_lines[0], r"HP: \d+/\d+")
+        self.assertIn("Cooldown", game._ability_detail_text("Fireball", 1, monster))
+        self.assertIn("Damage", game._ability_detail_text("Fireball", 1, monster))
+
+
+class BossPressureTests(unittest.TestCase):
+    def test_boss_pauses_spawning_and_escalates_over_two_minutes(self) -> None:
+        waves = WaveManager()
+        waves.spawn_boss(1)
+        boss = waves.enemies[0]
+        initial_damage = boss.attack_damage
+        initial_speed = boss.movement_speed
+
+        waves.update(20.0)
+
+        self.assertEqual(len(waves.enemies), 1)
+        self.assertEqual(boss.boss_pressure_stage, 1)
+        self.assertGreater(boss.attack_damage, initial_damage)
+        self.assertGreater(boss.movement_speed, initial_speed)
+
+        waves.update(100.0)
+
+        self.assertEqual(boss.boss_pressure_stage, 6)
+        self.assertTrue(boss.boss_pressure_overdue)
+        self.assertEqual(len(waves.enemies), 1)
+
+    def test_boss_arrival_sets_a_message(self) -> None:
+        waves = WaveManager()
+        waves.spawn_boss(1)
+        self.assertEqual(waves.boss_arrival_message, "BOSS ARRIVED")
+
+        waves.spawn_boss(3)
+        self.assertEqual(waves.boss_arrival_message, "FINAL BOSS ARRIVED")
+
+    def test_difficulty_stays_gentle_then_accelerates_in_late_game(self) -> None:
+        waves = WaveManager()
+        early = waves._difficulty_for_elapsed(60)
+        mid = waves._difficulty_for_elapsed(180)
+        late_start = waves._difficulty_for_elapsed(300)
+        late = waves._difficulty_for_elapsed(600)
+
+        self.assertLess(early, 1.3)
+        self.assertLess(mid, 2.0)
+        self.assertAlmostEqual(late_start, 2.25)
+        self.assertGreater(late, 7.0)
+
+    def test_boss_control_resistance_prevents_permanent_stun_lock(self) -> None:
+        boss = Enemy(100, 100, boss=True)
+        normal = Enemy(100, 100)
+
+        for _ in range(6):
+            boss.apply_stun(3.0)
+            normal.apply_stun(3.0)
+
+        self.assertLessEqual(boss.stun_timer, 1.0)
+        self.assertGreater(boss.control_resistance, normal.control_resistance)
+        self.assertEqual(normal.stun_timer, 3.0)
+
+        boss.update(4.0)
+        self.assertLess(boss.control_resistance, 0.85)
 
 
 class GameManagerFeatureTests(unittest.TestCase):
@@ -65,40 +191,69 @@ class GameManagerFeatureTests(unittest.TestCase):
 
         self.click(self.game._text_options_button_rect().center)
         self.click(self.game._speed_toggle_rect().center)
-        self.assertEqual(self.game.state, "meta")
-        self.game.meta_progression.legacy_shards = 8
+        self.assertEqual(self.game.state, "playing")
+        self.game.state = "menu"
+        self.click(self.game._menu_meta_rect().center)
+        self.game.meta_progression.legacy_shards = 40
         self.click(self.game._meta_upgrade_rect(0).center)
         self.assertTrue(self.game.meta_progression.double_speed_unlocked)
         self.click(self.game._meta_back_rect().center)
+        self.click(self.game._menu_play_rect().center)
         self.click(self.game._speed_toggle_rect().center)
         self.assertEqual(self.game.game_speed, 2.0)
+        self.click(self.game._speed_toggle_rect().center)
+        self.assertEqual(self.game.game_speed, 3.0)
+        self.click(self.game._speed_toggle_rect().center)
+        self.assertEqual(self.game.game_speed, 1.0)
 
-    def test_optional_tutorial_can_be_opened_and_navigated_from_menu(self) -> None:
+    def test_optional_tutorial_starts_an_interactive_run(self) -> None:
         self.assertEqual(self.game.state, "menu")
 
         self.click(self.game._menu_tutorial_rect().center)
-        self.assertEqual(self.game.state, "tutorial")
-        self.assertEqual(self.game.tutorial_page, 0)
-        for page_index in range(len(self.game.TUTORIAL_PAGES)):
-            self.game.tutorial_page = page_index
-            self.game.draw()
+        self.assertEqual(self.game.state, "playing")
+        self.assertTrue(self.game.tutorial_active)
+        self.assertEqual(self.game.tutorial_step, 0)
 
-        self.game.tutorial_page = 0
-        self.click(self.game._tutorial_next_rect().center)
-        self.assertEqual(self.game.tutorial_page, 1)
+        monster = self.game.monsters[0]
+        self.game.input_manager.dragged_monster = monster
         self.game.handle_event(
-            pygame.event.Event(pygame.KEYDOWN, key=pygame.K_LEFT)
+            pygame.event.Event(pygame.MOUSEMOTION, pos=(monster.pos.x + 20, monster.pos.y))
         )
-        self.assertEqual(self.game.tutorial_page, 0)
+        self.assertEqual(self.game.tutorial_step, 1)
 
-        for _ in range(len(self.game.TUTORIAL_PAGES) - 1):
-            self.click(self.game._tutorial_next_rect().center)
-        self.assertEqual(
-            self.game.tutorial_page,
-            len(self.game.TUTORIAL_PAGES) - 1,
+        self.game.handle_event(
+            pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=3, pos=monster.rect.center)
         )
-        self.click(self.game._tutorial_next_rect().center)
-        self.assertEqual(self.game.state, "menu")
+        self.assertEqual(self.game.tutorial_step, 2)
+        self.assertEqual(self.game.state, "monster_panel")
+
+        self.game.handle_event(
+            pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(1150, 54))
+        )
+        self.assertEqual(self.game.tutorial_step, 3)
+        self.assertEqual(self.game.state, "playing")
+        self.assertFalse(self.game._tutorial_is_visible())
+
+        self.game.state = "summon"
+        self.game.summon_options = SummoningSystem().generate_options(option_count=2)
+        self.assertTrue(self.game._tutorial_is_visible())
+        self.game._draw_summon()
+
+        self.game.handle_event(
+            pygame.event.Event(
+                pygame.MOUSEBUTTONDOWN,
+                button=1,
+                pos=self.game._summon_card_rect(0).center,
+            )
+        )
+        self.assertEqual(self.game.tutorial_step, 4)
+
+        self.game.handle_event(
+            pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(360, 634))
+        )
+        self.assertEqual(self.game.tutorial_step, 5)
+        self.assertFalse(self.game.tutorial_active)
+        self.assertEqual(self.game.state, "playing")
 
     def test_control_mode_can_be_switched_or_auto_detected(self) -> None:
         self.game.mobile_pointer_detected = False
@@ -268,6 +423,121 @@ class GameManagerFeatureTests(unittest.TestCase):
                 ]
                 AbilitySystem().update(0.016, [caster], targets)
 
+    def test_standard_abilities_are_shared_and_redundant_entries_are_removed(self) -> None:
+        assigned_abilities = {
+            definition["ability"] for definition in MONSTER_DEFINITIONS.values()
+        }
+        standard_catalog = {
+            name
+            for name, definition in ABILITY_DEFINITIONS.items()
+            if not definition.get("legendary_only", False)
+        }
+
+        self.assertLess(len(assigned_abilities), len(MONSTER_DEFINITIONS))
+        self.assertEqual(assigned_abilities, standard_catalog)
+        self.assertNotIn("Wispfire Flicker", ABILITY_DEFINITIONS)
+        self.assertNotIn("Echo Shot", ABILITY_DEFINITIONS)
+
+    def test_crown_of_a_thousand_blades_is_a_stronger_legendary(self) -> None:
+        monster = Monster("Cactus Mantis", 100, 100, "Legendary")
+        monster.natural_ability["name"] = "Crown of a Thousand Blades"
+        monster.natural_ability["tier"] = 3
+        monster.ability_cooldowns = {
+            f"{id(monster)}:Crown of a Thousand Blades": 0.0,
+        }
+        enemies = [Enemy(180 + index * 10, 100) for index in range(12)]
+        ability_system = AbilitySystem()
+
+        ability_system.update(0.016, [monster], enemies)
+
+        self.assertEqual(
+            ABILITY_DEFINITIONS["Crown of a Thousand Blades"]["damage_multiplier"],
+            4.2,
+        )
+        self.assertGreaterEqual(
+            sum(1 for enemy in enemies if enemy.total_damage_received > 0),
+            10,
+        )
+        self.assertTrue(ability_system.orbiting_blades)
+        self.assertGreaterEqual(ability_system.orbiting_blades[0]["count"], 15)
+        self.assertGreaterEqual(ability_system.orbiting_blades[0]["damage"], 1.0)
+        self.assertFalse(ability_system.blade_slashes)
+
+    def test_crown_blades_chase_and_slash_when_volley_does_not_kill(self) -> None:
+        monster = Monster("Cactus Mantis", 100, 100, "Legendary")
+        monster.natural_ability["name"] = "Crown of a Thousand Blades"
+        monster.natural_ability["tier"] = 3
+        monster.ability_cooldowns = {
+            f"{id(monster)}:Crown of a Thousand Blades": 0.0,
+        }
+        enemies = [Enemy(180 + index * 10, 100) for index in range(5)]
+        for enemy in enemies:
+            enemy.max_hp = 10000
+            enemy.hp = 10000
+        ability_system = AbilitySystem()
+
+        ability_system.update(0.016, [monster], enemies)
+
+        self.assertGreaterEqual(len(ability_system.blade_slashes), 3)
+        self.assertTrue(
+            all(blade["hits"] == 2 for blade in ability_system.blade_slashes)
+        )
+        ability_system.update(1.0, [monster], enemies)
+        self.assertTrue(
+            any(enemy.total_damage_received > 0 for enemy in enemies)
+        )
+
+    def test_non_lightning_volleys_do_not_draw_lightning(self) -> None:
+        for monster_name, should_draw_lightning in (
+            ("Thorn Stag", False),
+            ("Cactus Mantis", False),
+            ("Prism Stag", False),
+            ("Gale Scorpion", True),
+        ):
+            with self.subTest(monster=monster_name):
+                monster = Monster(monster_name, 100, 100, "Legendary")
+                enemy = Enemy(250, 100)
+                ability_system = AbilitySystem()
+
+                ability_system.update(0.016, [monster], [enemy])
+
+                self.assertEqual(bool(ability_system.lightning_bolts), should_draw_lightning)
+                if not should_draw_lightning:
+                    self.assertTrue(ability_system.effect_links)
+
+    def test_fireball_and_lightning_strike_use_distinct_effects(self) -> None:
+        fire_system = AbilitySystem()
+        fire_system.update(
+            0.016,
+            [Monster("Fire Slime", 100, 100, "Common")],
+            [Enemy(200, 100)],
+        )
+        self.assertTrue(fire_system.fireballs)
+        self.assertFalse(fire_system.lightning_bolts)
+
+        lightning_system = AbilitySystem()
+        lightning_system.update(
+            0.016,
+            [Monster("Storm Bird", 100, 100, "Common")],
+            [Enemy(200, 100)],
+        )
+        self.assertFalse(lightning_system.fireballs)
+        self.assertTrue(lightning_system.lightning_bolts)
+
+    def test_thorn_volley_shoots_thorns_and_applies_poison(self) -> None:
+        monster = Monster("Cactus Mantis", 100, 100, "Common")
+        enemy = Enemy(180, 100)
+        ability_system = AbilitySystem()
+
+        ability_system.update(0.016, [monster], [enemy])
+
+        self.assertTrue(ability_system.thorn_projectiles)
+        self.assertFalse(ability_system.effect_links)
+        ability_system.update(1.0, [monster], [enemy])
+        self.assertGreater(enemy.total_damage_received, 0)
+        self.assertGreater(enemy.poison_timer, 0)
+        self.assertGreater(enemy.poison_damage, 0)
+
     def test_five_member_squad_choices_fit_the_screen(self) -> None:
         self.game.meta_progression.upgrades["squad_capacity"] = 3
         self.game.monsters = [
@@ -311,7 +581,7 @@ class MetaProgressionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             save_path = Path(directory) / "profile.json"
             profile = MetaProgression(save_path)
-            profile.legacy_shards = 8
+            profile.legacy_shards = 40
             self.assertTrue(profile.purchase_upgrade("double_speed"))
 
             reloaded = MetaProgression(save_path)
@@ -345,12 +615,17 @@ class MetaProgressionTests(unittest.TestCase):
         profile.legacy_shards = 123
         profile.upgrades["fortune"] = 7
         profile.upgrades["phoenix_sigil"] = 1
+        profile.upgrades["double_speed"] = 1
 
         self.assertTrue(profile.reset_progress())
 
         reloaded = MetaProgression(profile.save_path)
         self.assertEqual(reloaded.legacy_shards, 0)
         self.assertTrue(all(rank == 0 for rank in reloaded.upgrades.values()))
+
+    def test_chrono_spindle_cost_is_late_game_expensive(self) -> None:
+        profile = MetaProgression(Path("unused-profile.json"))
+        self.assertEqual(profile.upgrade_cost("double_speed"), 40)
 
     def test_reset_save_failure_restores_previous_progress(self) -> None:
         profile = self.game.meta_progression
@@ -367,6 +642,10 @@ class MetaProgressionTests(unittest.TestCase):
     def test_reset_button_requires_confirmation_and_clears_saved_run(self) -> None:
         self.game.meta_progression.legacy_shards = 123
         self.game.meta_progression.upgrades["fortune"] = 7
+        self.game.meta_progression.upgrades["double_speed"] = 1
+        self.game.game_speed = 3.0
+        self.game.nerd_mode = True
+        self.game.legendary_pity_counter = 4
         self.game.state = "meta"
 
         self.click(self.game._meta_reset_rect().center)
@@ -382,6 +661,9 @@ class MetaProgressionTests(unittest.TestCase):
         self.assertTrue(all(rank == 0 for rank in self.game.meta_progression.upgrades.values()))
         self.assertEqual(self.game.state, "menu")
         self.assertFalse(self.game.has_active_run)
+        self.assertEqual(self.game.game_speed, 1.0)
+        self.assertFalse(self.game.nerd_mode)
+        self.assertEqual(self.game.legendary_pity_counter, 0)
         self.assertEqual(self.game.menu_status, "All saved progress was reset.")
 
     def test_old_profile_keeps_shards_without_old_stat_upgrades(self) -> None:
@@ -414,8 +696,8 @@ class MetaProgressionTests(unittest.TestCase):
             sum(weights[2:]) / sum(weights)
             for weights in profiles
         ]
-        self.assertEqual(profiles[0], (96.5, 3, 0.4, 0.09, 0.01))
-        self.assertEqual(profiles[-1], (70, 18, 8, 3, 1))
+        self.assertEqual(profiles[0], (98.8, 1.0, 0.15, 0.04, 0.01))
+        self.assertEqual(profiles[-1], (70, 16, 9, 3.5, 1.5))
         self.assertEqual(
             tuple(RARITIES[rarity]["probability"] for rarity in RARITIES),
             profiles[0],
@@ -424,8 +706,19 @@ class MetaProgressionTests(unittest.TestCase):
         self.assertGreater(profiles[-1][-1], profiles[0][-1])
         self.assertTrue(all(abs(sum(weights) - 100) < 1e-9 for weights in profiles))
         with patch("systems.summoning_system.random.uniform", return_value=98.5):
-            self.assertEqual(SummoningSystem._roll_rarity(0), "Uncommon")
+            self.assertEqual(SummoningSystem._roll_rarity(0), "Common")
             self.assertEqual(SummoningSystem._roll_rarity(5), "Epic")
+
+    def test_enemy_pressure_is_meaningful_but_not_extreme(self) -> None:
+        enemy = Enemy(100, 100)
+        self.assertEqual(enemy.max_hp, 55)
+        self.assertEqual(enemy.attack_damage, 7.5)
+
+        waves = WaveManager()
+        waves.elapsed = 60
+        waves.update(0.0)
+        self.assertLess(waves.difficulty, 1.3)
+        self.assertGreater(waves.difficulty, 1.2)
 
     def test_legendary_forms_have_exclusive_display_identities(self) -> None:
         self.assertEqual(set(LEGENDARY_MONSTER_NAMES), set(MONSTER_DEFINITIONS))
@@ -582,6 +875,24 @@ class MetaProgressionTests(unittest.TestCase):
         self.assertLess(monster.hp, monster.max_hp)
         self.assertEqual(enemy.total_damage_received, 0)
 
+    def test_melee_monsters_passively_regenerate_faster(self) -> None:
+        melee = Monster("Marsh Colossus", 100, 100, "Common")
+        ranged = Monster("Moon Jelly", 100, 100, "Common")
+        melee.hp = 10
+        ranged.hp = 10
+
+        melee.update(1.0)
+        ranged.update(1.0)
+
+        self.assertAlmostEqual(
+            melee.hp - 10,
+            melee.max_hp * 0.012,
+        )
+        self.assertAlmostEqual(
+            ranged.hp - 10,
+            ranged.max_hp * 0.006,
+        )
+
     def test_inspection_sleep_control_starts_resting_and_closes_panel(self) -> None:
         monster = Monster("Storm Bird", 100, 100, "Legendary")
         monster.inherited_abilities = [
@@ -635,6 +946,19 @@ class MetaProgressionTests(unittest.TestCase):
         self.game.summon_options = SummoningSystem().generate_options(option_count=4)
         self.game.selected_summon = self.game.summon_options[0]
         self.game._draw_summon()
+
+    def test_fresh_save_generates_two_summon_choices(self) -> None:
+        self.game.meta_progression.upgrades["extra_summon_choice"] = 0
+        self.game._generate_summon_options()
+        self.game._draw_summon()
+
+        cards = [
+            self.game._summon_card_rect(index)
+            for index in range(len(self.game.summon_options))
+        ]
+        self.assertEqual(len(cards), 2)
+        self.assertEqual(cards[0].centery, 355)
+        self.assertGreater(cards[1].left, cards[0].right)
 
         receiver = Monster("Storm Bird", 100, 100, "Legendary")
         receiver.inherited_abilities = [
@@ -736,6 +1060,19 @@ class InheritanceTests(unittest.TestCase):
 
 
 class MeleeEvolutionTests(unittest.TestCase):
+    def test_melee_units_get_faster_engagement_and_heavier_hits(self) -> None:
+        monster = Monster("Marsh Colossus", 100, 100, "Common")
+        enemy = Enemy(500, 100)
+        initial_position = monster.pos.copy()
+
+        self.assertGreaterEqual(monster.movement_speed, 80)
+        self.assertGreaterEqual(monster.attack_damage, round(22 * 1.6))
+        CombatSystem().update(1.0, [monster], [enemy])
+        self.assertGreaterEqual(monster.pos.distance_to(initial_position), 79)
+
+        slow_ranged_monster = Monster("Moon Jelly", 100, 100, "Common")
+        self.assertGreaterEqual(slow_ranged_monster.movement_speed, 70)
+
     def test_level_range_unlocks_projectile_attacks(self) -> None:
         monster = Monster("Stone Beetle", 100, 100, "Common")
         monster.attack_range = monster.ranged_evolution_threshold - 1

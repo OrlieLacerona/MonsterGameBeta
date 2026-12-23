@@ -48,6 +48,8 @@ class AbilitySystem:
         self.healing_fields: list[dict] = []
         self.shockwaves: list[dict] = []
         self.orbiting_blades: list[dict] = []
+        self.thorn_projectiles: list[dict] = []
+        self.blade_slashes: list[dict] = []
         self.gravity_wells: list[dict] = []
         self.healing_rains: list[dict] = []
         self.solar_pulses: list[dict] = []
@@ -142,6 +144,60 @@ class AbilitySystem:
                         enemy.take_damage(field["damage"])
                         field["hit_cooldowns"][id(enemy)] = 0.22
                         self._emit_burst(enemy.pos, (255, 220, 125), 7, 95)
+
+        for thorn in list(self.thorn_projectiles):
+            thorn["duration"] -= dt
+            target = thorn["target"]
+            if thorn["duration"] <= 0 or not target.alive:
+                self.thorn_projectiles.remove(thorn)
+                continue
+            offset = target.pos - thorn["pos"]
+            distance = offset.length()
+            step = thorn["speed"] * dt
+            if distance > step:
+                thorn["pos"] += offset.normalize() * step
+                thorn["angle"] += dt * 9.0
+            else:
+                target.take_damage(thorn["damage"])
+                target.apply_poison(thorn["poison_duration"], thorn["poison_damage"])
+                self._emit_burst(target.pos, (145, 215, 95), 8, 95)
+                self._add_link(
+                    thorn["pos"],
+                    target.pos,
+                    (145, 215, 95),
+                    0.22,
+                    5,
+                )
+                self.thorn_projectiles.remove(thorn)
+
+        for blade in list(self.blade_slashes):
+            blade["duration"] -= dt
+            blade["hit_cooldown"] = max(0.0, blade["hit_cooldown"] - dt)
+            target = blade["target"]
+            if blade["duration"] <= 0 or not target.alive:
+                self.blade_slashes.remove(blade)
+                continue
+            offset = target.pos - blade["pos"]
+            distance = offset.length()
+            step = blade["speed"] * dt
+            if distance > step:
+                blade["pos"] += offset.normalize() * step
+            else:
+                blade["pos"] = target.pos.copy()
+                if blade["hit_cooldown"] <= 0:
+                    target.take_damage(blade["damage"])
+                    blade["hits"] -= 1
+                    blade["hit_cooldown"] = 0.16
+                    self._add_link(
+                        blade["pos"],
+                        target.pos,
+                        (255, 220, 125),
+                        0.24,
+                        9,
+                    )
+                    self._emit_burst(target.pos, (255, 220, 125), 9, 110)
+                    if blade["hits"] <= 0:
+                        self.blade_slashes.remove(blade)
 
         for well in list(self.gravity_wells):
             well["duration"] -= dt
@@ -293,10 +349,8 @@ class AbilitySystem:
                     "arcane_lance",
                     "orbiting_blades",
                     "gravity_well",
-                    "healing_rain",
                     "root_snare",
                     "thorn_volley",
-                    "echo_shot",
                     "solar_pulse",
                     "rift_tempest",
                     "phoenix_rebirth",
@@ -472,7 +526,7 @@ class AbilitySystem:
                         for enemy in enemies:
                             if enemy.alive and enemy.pos.distance_to(monster.pos) <= radius:
                                 enemy.take_damage(damage)
-                                enemy.stun_timer = max(enemy.stun_timer, stun_duration)
+                                enemy.apply_stun(stun_duration)
                                 self._emit_burst(enemy.pos, (155, 225, 255), 8, 95)
                         self._add_shockwave(
                             monster.pos,
@@ -557,29 +611,13 @@ class AbilitySystem:
                             (center.x, center.y - 35, "GRAVITY WELL", 1.0)
                         )
 
-                    elif kind == "healing_rain":
-                        self.healing_rains.append({
-                            "pos": monster.pos.copy(),
-                            "radius": 175 + tier * 25,
-                            "duration": 3.0 + tier,
-                            "tick": 0.0,
-                            "phase": random.uniform(0, math.tau),
-                            "healing": definition["base_healing"] * (1 + (tier - 1) * 0.3),
-                        })
-                        self.effect_rings.append(
-                            (monster.pos.x, monster.pos.y, 175 + tier * 25, 1.0, (120, 245, 170))
-                        )
-                        self.effect_text.append(
-                            (monster.pos.x, monster.pos.y - 35, "HEALING RAIN", 1.0)
-                        )
-
                     elif kind == "root_snare":
                         center = nearest.pos.copy()
                         radius = 120 + tier * 15
                         for enemy in enemies:
                             if enemy.alive and enemy.pos.distance_to(center) <= radius:
                                 enemy.take_damage(damage)
-                                enemy.root_timer = max(enemy.root_timer, 0.8 + tier * 0.25)
+                                enemy.apply_root(0.8 + tier * 0.25)
                                 self._emit_burst(enemy.pos, (135, 205, 85), 8, 75)
                                 self._add_link(center, enemy.pos, (125, 190, 80), 0.35, 3)
                         self._add_shockwave(
@@ -606,41 +644,18 @@ class AbilitySystem:
                                 if distance == 0 or distance > max_range:
                                     continue
                                 if offset.normalize().dot(direction) >= 0.55:
-                                    enemy.take_damage(damage)
-                                    self._add_link(
-                                        monster.pos,
-                                        enemy.pos,
-                                        (145, 210, 95),
-                                        0.24,
-                                        3,
-                                    )
-                                    self._emit_burst(enemy.pos, (170, 220, 105), 5, 95)
+                                    self.thorn_projectiles.append({
+                                        "pos": monster.pos.copy(),
+                                        "target": enemy,
+                                        "damage": damage,
+                                        "poison_duration": 3.0 + tier * 0.5,
+                                        "poison_damage": damage * (0.12 + tier * 0.04),
+                                        "speed": 520 + tier * 35,
+                                        "duration": 1.5,
+                                        "angle": random.uniform(0, math.tau),
+                                    })
                         self.effect_text.append(
                             (monster.pos.x, monster.pos.y - 32, "THORN VOLLEY", 0.9)
-                        )
-
-                    elif kind == "echo_shot":
-                        target_count = 2 + tier
-                        targets = sorted(
-                            (
-                                enemy for enemy in enemies
-                                if enemy.alive and monster.pos.distance_to(enemy.pos) <= ability_range
-                            ),
-                            key=lambda enemy: monster.pos.distance_to(enemy.pos),
-                        )[:target_count]
-                        for target in targets:
-                            target.take_damage(damage)
-                            self._create_lightning_bolt(
-                                monster.pos,
-                                target.pos,
-                                (190, 145, 255),
-                                3,
-                                0.28,
-                                6,
-                            )
-                            self._emit_burst(target.pos, (205, 170, 255), 8, 100)
-                        self.effect_text.append(
-                            (monster.pos.x, monster.pos.y - 32, "ECHO SHOT", 0.9)
                         )
 
                     elif kind == "solar_pulse":
@@ -778,7 +793,7 @@ class AbilitySystem:
                     elif kind == "signature":
                         effect = definition["signature_effect"]
                         legendary = definition.get("legendary_only", False)
-                        color = {
+                        color = definition.get("signature_color", {
                             "impact": (255, 135, 75),
                             "beam": (110, 215, 255),
                             "starfire": (145, 190, 255),
@@ -804,7 +819,7 @@ class AbilitySystem:
                             "dragonflame": (255, 120, 55),
                             "siphon": (240, 100, 150),
                             "nova": (155, 225, 255),
-                        }[effect]
+                        }[effect])
 
                         if effect == "starfall":
                             targets = sorted(
@@ -890,7 +905,7 @@ class AbilitySystem:
                                     enemy.apply_burning(3.0, damage * 0.14)
                                     element_color = (255, 125, 65)
                                 elif element == "frost":
-                                    enemy.stun_timer = max(enemy.stun_timer, 1.1)
+                                    enemy.apply_stun(1.1)
                                     element_color = (115, 215, 255)
                                 else:
                                     direction = enemy.pos - monster.pos
@@ -1187,7 +1202,11 @@ class AbilitySystem:
                             )
 
                         elif effect == "volley":
-                            target_count = (8 if legendary else 1) + tier
+                            target_count = (
+                                (10 if name == "Crown of a Thousand Blades" else 8)
+                                if legendary
+                                else 1
+                            ) + tier
                             targets = sorted(
                                 (
                                     enemy for enemy in enemies
@@ -1195,17 +1214,46 @@ class AbilitySystem:
                                 ),
                                 key=lambda enemy: monster.pos.distance_to(enemy.pos),
                             )[:target_count]
+                            killed_any = False
                             for target in targets:
-                                target.take_damage(damage)
-                                self._create_lightning_bolt(
-                                    monster.pos,
-                                    target.pos,
-                                    color,
-                                    4 if legendary else 2,
-                                    0.35 if legendary else 0.25,
-                                    7 if legendary else 4,
-                                )
+                                volley_damage = damage
+                                if name == "Crown of a Thousand Blades":
+                                    volley_damage *= 1.25
+                                target.take_damage(volley_damage)
+                                if not target.alive:
+                                    killed_any = True
+                                if definition.get("projectile_style") == "lightning":
+                                    self._create_lightning_bolt(
+                                        monster.pos,
+                                        target.pos,
+                                        color,
+                                        4 if legendary else 2,
+                                        0.35 if legendary else 0.25,
+                                        7 if legendary else 4,
+                                    )
+                                else:
+                                    self._add_link(
+                                        monster.pos,
+                                        target.pos,
+                                        color,
+                                        0.35 if legendary else 0.25,
+                                        7 if legendary else 4,
+                                    )
                                 self._emit_burst(target.pos, color, 9, 105)
+                            if (
+                                name == "Crown of a Thousand Blades"
+                                and not killed_any
+                            ):
+                                for target in targets[:max(3, tier + 2)]:
+                                    self.blade_slashes.append({
+                                        "pos": monster.pos.copy(),
+                                        "target": target,
+                                        "damage": damage * 0.65,
+                                        "speed": 620,
+                                        "duration": 1.2,
+                                        "hits": 2,
+                                        "hit_cooldown": 0.0,
+                                    })
 
                         elif effect == "burst":
                             center = nearest.pos.copy()
@@ -1228,9 +1276,9 @@ class AbilitySystem:
                             for enemy in enemies:
                                 if enemy.alive and enemy.pos.distance_to(center) <= radius:
                                     enemy.take_damage(damage)
-                                    enemy.root_timer = max(
-                                        enemy.root_timer,
-                                        (4.0 if legendary else 0.8) + tier * (0.6 if legendary else 0.25),
+                                    enemy.apply_root(
+                                        (4.0 if legendary else 0.8)
+                                        + tier * (0.6 if legendary else 0.25)
                                     )
                                     self._emit_burst(enemy.pos, color, 8, 80)
                                     self._add_link(center, enemy.pos, color, 0.3, 3)
@@ -1323,9 +1371,8 @@ class AbilitySystem:
                             for enemy in enemies:
                                 if enemy.alive and enemy.pos.distance_to(monster.pos) <= radius:
                                     enemy.take_damage(damage)
-                                    enemy.stun_timer = max(
-                                        enemy.stun_timer,
-                                        stun_duration + tier * (0.4 if legendary else 0.2),
+                                    enemy.apply_stun(
+                                        stun_duration + tier * (0.4 if legendary else 0.2)
                                     )
                                     self._emit_burst(enemy.pos, color, 10, 100)
                             self._add_shockwave(
@@ -1580,6 +1627,47 @@ class AbilitySystem:
                 pygame.draw.polygon(surface, (255, 150, 45), point_tuples)
                 pygame.draw.polygon(surface, (255, 238, 170), point_tuples, 2)
 
+        for thorn in self.thorn_projectiles:
+            direction = thorn["target"].pos - thorn["pos"]
+            if direction.length_squared() == 0:
+                direction = pygame.Vector2(1, 0)
+            direction = direction.normalize()
+            side = pygame.Vector2(-direction.y, direction.x)
+            center = thorn["pos"]
+            points = [
+                center + direction * 15,
+                center + side * 4,
+                center - direction * 11,
+                center - side * 4,
+            ]
+            point_tuples = [(int(point.x), int(point.y)) for point in points]
+            pygame.draw.polygon(surface, (95, 155, 65), point_tuples)
+            pygame.draw.polygon(surface, (195, 245, 125), point_tuples, 2)
+            pygame.draw.circle(
+                surface,
+                (145, 215, 95),
+                (int(center.x), int(center.y)),
+                3,
+            )
+
+        for blade in self.blade_slashes:
+            target = blade["target"]
+            direction = target.pos - blade["pos"]
+            if direction.length_squared() == 0:
+                direction = pygame.Vector2(1, 0)
+            direction = direction.normalize()
+            side = pygame.Vector2(-direction.y, direction.x)
+            center = blade["pos"]
+            points = [
+                center + direction * 14,
+                center + side * 5,
+                center - direction * 10,
+                center - side * 5,
+            ]
+            point_tuples = [(int(point.x), int(point.y)) for point in points]
+            pygame.draw.polygon(surface, (255, 150, 45), point_tuples)
+            pygame.draw.polygon(surface, (255, 238, 170), point_tuples, 2)
+
         for well in self.gravity_wells:
             center = (int(well["pos"].x), int(well["pos"].y))
             radius = int(well["radius"])
@@ -1734,12 +1822,12 @@ class AbilitySystem:
 
         if variant == "root":
             for enemy in targets:
-                enemy.root_timer = max(enemy.root_timer, 1.6 + tier * 0.3)
+                enemy.apply_root(1.6 + tier * 0.3)
                 self._emit_burst(enemy.pos, green, 7, 85)
 
         elif variant == "stun":
             for enemy in targets:
-                enemy.stun_timer = max(enemy.stun_timer, 1.0 + tier * 0.25)
+                enemy.apply_stun(1.0 + tier * 0.25)
 
         elif variant == "burn":
             for enemy in targets:
@@ -1795,7 +1883,7 @@ class AbilitySystem:
                 })
             if variant == "spore":
                 for enemy in targets:
-                    enemy.root_timer = max(enemy.root_timer, 1.2 + tier * 0.25)
+                    enemy.apply_root(1.2 + tier * 0.25)
 
         elif variant in {"pull", "rift"}:
             for enemy in targets:
@@ -1819,8 +1907,8 @@ class AbilitySystem:
 
         elif variant in {"freeze", "freeze_push"}:
             for enemy in targets:
-                enemy.stun_timer = max(enemy.stun_timer, 1.7 + tier * 0.3)
-                enemy.root_timer = max(enemy.root_timer, 2.5 + tier * 0.4)
+                enemy.apply_stun(1.7 + tier * 0.3)
+                enemy.apply_root(2.5 + tier * 0.4)
                 if variant == "freeze_push":
                     offset = enemy.pos - center
                     if offset.length_squared() > 0:
@@ -1839,12 +1927,12 @@ class AbilitySystem:
         elif variant == "orbit":
             self.orbiting_blades.append({
                 "caster": monster,
-                "duration": 5.5 + tier,
-                "count": 6 + tier,
-                "radius": monster.radius + 42,
+                "duration": 8.0 + tier * 1.5,
+                "count": 9 + tier * 2,
+                "radius": monster.radius + 50,
                 "phase": random.uniform(0, math.tau),
-                "rotation_speed": 6.2,
-                "damage": damage * 0.32,
+                "rotation_speed": 7.4,
+                "damage": damage * 0.48,
                 "hit_cooldowns": {},
             })
 
@@ -1857,7 +1945,7 @@ class AbilitySystem:
         elif variant == "aftershock":
             for enemy in targets:
                 enemy.take_damage(damage * 0.35)
-                enemy.stun_timer = max(enemy.stun_timer, 0.7)
+                enemy.apply_stun(0.7)
                 offset = enemy.pos - center
                 if offset.length_squared() > 0:
                     enemy.pos += offset.normalize() * 55
@@ -1870,7 +1958,7 @@ class AbilitySystem:
 
         elif variant == "briar":
             for enemy in targets:
-                enemy.root_timer = max(enemy.root_timer, 2.5 + tier * 0.4)
+                enemy.apply_root(2.5 + tier * 0.4)
                 enemy.take_damage(damage * 0.22)
 
         elif variant == "shatter":
@@ -1886,7 +1974,7 @@ class AbilitySystem:
 
         elif variant == "chain_stun":
             for enemy in targets[:min(5, 2 + tier)]:
-                enemy.stun_timer = max(enemy.stun_timer, 1.25)
+                enemy.apply_stun(1.25)
                 self._create_lightning_bolt(center, enemy.pos, (120, 215, 255), 4, 0.32, 6)
 
         elif variant == "aurora":
@@ -1901,7 +1989,7 @@ class AbilitySystem:
 
         elif variant == "earthquake":
             for enemy in targets:
-                enemy.stun_timer = max(enemy.stun_timer, 0.9)
+                enemy.apply_stun(0.9)
                 offset = enemy.pos - center
                 if offset.length_squared() > 0:
                     enemy.pos += offset.normalize() * 90

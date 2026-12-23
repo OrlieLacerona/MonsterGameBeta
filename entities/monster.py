@@ -10,6 +10,8 @@ from settings import MONSTER_COLOR, MONSTER_OUTLINE, WINDOW_HEIGHT, WINDOW_WIDTH
 
 
 REST_HEAL_RATE = 0.03
+PASSIVE_HEAL_RATE = 0.006
+MELEE_PASSIVE_HEAL_RATE = 0.012
 
 
 class Monster(pygame.sprite.Sprite):
@@ -37,6 +39,9 @@ class Monster(pygame.sprite.Sprite):
         self.damage_reduction = 0.0
         self.healing_received_multiplier = 1.0
         self.base_is_melee = definition["attack_style"] == "melee"
+        self.passive_healing_rate = (
+            MELEE_PASSIVE_HEAL_RATE if self.base_is_melee else PASSIVE_HEAL_RATE
+        )
         self.is_melee = self.base_is_melee
         self.range_growth_bonus = 0.0
         self.ranged_evolved = False
@@ -195,5 +200,13 @@ class Monster(pygame.sprite.Sprite):
             self.update_image()
             return
 
+        self.hp = min(
+            self.max_hp,
+            self.hp
+            + self.max_hp
+            * self.passive_healing_rate
+            * self.healing_received_multiplier
+            * dt,
+        )
         self.rect.center = self.pos
         self.update_image()
