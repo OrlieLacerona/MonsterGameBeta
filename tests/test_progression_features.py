@@ -255,9 +255,9 @@ class BossPressureTests(unittest.TestCase):
         waves.elapsed = 600
         late_limit = waves.max_chain_hunters
 
-        self.assertEqual(early_limit, 3)
-        self.assertEqual(mid_limit, 5)
-        self.assertEqual(late_limit, 8)
+        self.assertEqual(early_limit, 5)
+        self.assertEqual(mid_limit, 7)
+        self.assertEqual(late_limit, 10)
 
     def test_regular_enemy_population_limit_scales_to_extreme_late_game(self) -> None:
         waves = WaveManager()
@@ -286,14 +286,21 @@ class BossPressureTests(unittest.TestCase):
         self.assertGreater(hunt_speed, pursuit_speed)
 
     def test_special_enemy_variants_have_distinct_sizes_and_labels(self) -> None:
-        variants = ("ELITE", "SWIFT", "BRUTE", "RANGER", "HUNTER")
+        variants = ("ELITE", "SWIFT", "BRUTE", "RANGER", "HUNTER", "ANCHOR")
         enemies = [Enemy(100, 100, variant=variant) for variant in variants]
 
         self.assertEqual(
             [enemy.special_title for enemy in enemies],
-            ["Elite", "Skirmisher", "Bulwark", "Hexcaster", "Chain Hunter"],
+            [
+                "Elite",
+                "Skirmisher",
+                "Bulwark",
+                "Hexcaster",
+                "Chain Hunter",
+                "Control Anchor",
+            ],
         )
-        self.assertEqual(len({enemy.radius for enemy in enemies}), 5)
+        self.assertEqual(len({enemy.radius for enemy in enemies}), 6)
         self.assertGreater(enemies[1].movement_speed, enemies[2].movement_speed)
 
     def test_chain_hunter_marks_and_slow_pulls_a_dragged_monster(self) -> None:
@@ -307,7 +314,7 @@ class BossPressureTests(unittest.TestCase):
 
         self.assertGreater(starting_position.distance_to(monster.pos), 0)
         self.assertGreater(monster.hunter_mark_timer, 0)
-        self.assertAlmostEqual(hunter.hunter_cooldown, 5.5)
+        self.assertAlmostEqual(hunter.hunter_cooldown, 4.8)
         self.assertTrue(combat.chain_links)
 
     def test_dragged_monster_cannot_use_abilities(self) -> None:

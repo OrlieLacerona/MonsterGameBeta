@@ -1465,7 +1465,8 @@ class GameManager:
                     "BRUTE": (255, 190, 115),
                     "RANGER": (215, 188, 255),
                     "HUNTER": (255, 180, 90),
-                }[enemy.variant]
+                    "ANCHOR": (210, 235, 198),
+                }.get(enemy.variant, (255, 255, 255))
             else:
                 continue
             text = self.small_font.render(label_text, True, color)

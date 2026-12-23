@@ -28,7 +28,7 @@ class CombatSystem:
             distance = monster.pos.distance_to(nearest_enemy.pos)
             movement_factor = 1.0
             if monster.hunter_mark_timer > 0:
-                movement_factor *= 0.55
+                movement_factor *= 0.50
             if monster.is_melee:
                 contact_range = monster.radius + nearest_enemy.radius + 2
                 if distance <= contact_range:
@@ -136,17 +136,17 @@ class CombatSystem:
                 if hunter_target is not None:
                     hunter_distance = enemy.pos.distance_to(hunter_target.pos)
                     if (
-                        hunter_distance <= 220
+                        hunter_distance <= 240
                         and enemy.hunter_cooldown <= 0
                     ):
-                        hunter_target.take_damage(enemy.attack_damage * 0.9)
-                        hunter_target.hunter_mark_timer = 2.8
+                        hunter_target.take_damage(enemy.attack_damage * 1.0)
+                        hunter_target.hunter_mark_timer = 3.2
                         direction = hunter_target.pos - enemy.pos
                         if direction.length() > 0:
-                            hunter_target.pos -= direction.normalize() * 45
+                            hunter_target.pos -= direction.normalize() * 50
                             hunter_target.rect.center = hunter_target.pos
-                        enemy.hunter_cooldown = 5.5
-                        enemy.hunter_mark_timer = 2.8
+                        enemy.hunter_cooldown = 4.8
+                        enemy.hunter_mark_timer = 3.2
                         self.hit_effects.append(
                             (hunter_target.pos.x, hunter_target.pos.y, 0.25)
                         )

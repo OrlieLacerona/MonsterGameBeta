@@ -151,10 +151,10 @@ class WaveManager:
     @property
     def max_chain_hunters(self) -> int:
         if self.elapsed >= 600:
-            return 8
+            return 10
         if self.elapsed >= 300:
-            return 5
-        return 3
+            return 7
+        return 5
 
     def _spawn_batch_size(self) -> int:
         if self.elapsed >= 720:
@@ -212,7 +212,7 @@ class WaveManager:
                 return "RANGER"
         if self.elapsed >= 60:
             roll = random.random()
-            hunter_chance = min(0.28, 0.14 + self.elapsed / 2600.0)
+            hunter_chance = min(0.32, 0.16 + self.elapsed / 2600.0)
             if roll < hunter_chance:
                 return "HUNTER"
         return "STANDARD"

@@ -70,7 +70,7 @@ class Enemy(pygame.sprite.Sprite):
             "SWIFT": 1.15,
             "BRUTE": 1.35,
             "RANGER": 1.20,
-            "HUNTER": 1.30,
+            "HUNTER": 1.40,
             "ANCHOR": 1.15,
             "STANDARD": 1.0,
         }.get(variant, 1.0)
