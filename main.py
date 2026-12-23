@@ -46,6 +46,9 @@ def _configure_browser_canvas() -> None:
     style.setProperty("left", "0", "important")
     style.setProperty("right", "0", "important")
     style.setProperty("bottom", "0", "important")
+    style.setProperty("touch-action", "manipulation", "important")
+    canvas.setAttribute("tabindex", "1")
+    canvas.focus()
     if width < height:
         canvas_width = width * 16 / 9
         canvas_height = width

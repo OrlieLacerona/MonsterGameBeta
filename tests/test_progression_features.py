@@ -46,10 +46,11 @@ class BrowserDisplayTests(unittest.TestCase):
 
     def test_browser_canvas_fills_the_viewport_without_page_chrome(self) -> None:
         canvas_style = MagicMock()
+        canvas = SimpleNamespace(style=canvas_style, setAttribute=MagicMock(), focus=MagicMock())
         body_style = MagicMock()
         html_style = MagicMock()
         window = SimpleNamespace(
-            canvas=SimpleNamespace(style=canvas_style),
+            canvas=canvas,
             document=SimpleNamespace(
                 body=SimpleNamespace(style=body_style),
                 documentElement=SimpleNamespace(style=html_style),
@@ -68,9 +69,12 @@ class BrowserDisplayTests(unittest.TestCase):
         html_style.setProperty.assert_any_call("overflow", "hidden", "important")
         body_style.setProperty.assert_any_call("overflow", "hidden", "important")
         canvas_style.setProperty.assert_any_call("position", "fixed", "important")
+        canvas_style.setProperty.assert_any_call("touch-action", "manipulation", "important")
         canvas_style.setProperty.assert_any_call("margin", "0", "important")
         canvas_style.setProperty.assert_any_call("width", "1280px", "important")
         canvas_style.setProperty.assert_any_call("height", "720px", "important")
+        canvas.setAttribute.assert_called_once_with("tabindex", "1")
+        canvas.focus.assert_called_once_with()
 
 
 class NerdModeTests(unittest.TestCase):

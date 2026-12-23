@@ -29,6 +29,9 @@ jobs:
       - name: Remove unnecessary BrowserFS CDN dependency
         run: |
           python -c "from pathlib import Path; import re; p=Path('build/web/index.html'); p.write_text(re.sub(r'<script[^>]+browserfs\.min\.js[^>]*></script>', '', p.read_text(encoding='utf-8')), encoding='utf-8')"
+      - name: Disable Pygbag first-click media gate
+        run: |
+          python -c "from pathlib import Path; p=Path('build/web/index.html'); p.write_text(p.read_text(encoding='utf-8').replace('ume_block : 1', 'ume_block : 0'), encoding='utf-8')"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
