@@ -147,4 +147,3 @@ class Encyclopedia:
     def enemy_progress(self, key: str) -> tuple[int, int]:
         required = self.ENEMY_REQUIREMENTS[key]
         return min(required, self.enemy_kills.get(key, 0)), required
-
