@@ -12,6 +12,19 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
+On Windows, double-click `run_game.bat`. It finds Python, installs dependencies
+when needed, and starts the game.
+
+On macOS, open Terminal and run the launcher once to mark it executable:
+
+```sh
+chmod +x run_game.command
+./run_game.command
+```
+
+After that, double-click `run_game.command` in Finder. macOS requires Python 3
+and may ask you to allow the terminal application to run the launcher.
+
 For a browser build:
 
 ```powershell
