@@ -26,6 +26,9 @@ jobs:
         run: python -m pip install -r requirements-web.txt
       - name: Build WebAssembly game
         run: python -m pygbag --build "$GITHUB_WORKSPACE/main.py"
+      - name: Remove unnecessary BrowserFS CDN dependency
+        run: |
+          python -c "from pathlib import Path; import re; p=Path('build/web/index.html'); p.write_text(re.sub(r'<script[^>]+browserfs\.min\.js[^>]*></script>', '', p.read_text(encoding='utf-8')), encoding='utf-8')"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
