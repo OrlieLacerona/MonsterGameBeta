@@ -42,7 +42,9 @@ class BrowserDisplayTests(unittest.TestCase):
         with patch("main.pygame.display.set_mode", return_value=display) as set_mode:
             self.assertIs(main._create_display(), display)
 
-        set_mode.assert_called_once_with((WINDOW_WIDTH, WINDOW_HEIGHT))
+        set_mode.assert_called_once()
+        self.assertEqual(set_mode.call_args.args[0], (WINDOW_WIDTH, WINDOW_HEIGHT))
+        self.assertTrue(set_mode.call_args.args[1] & pygame.RESIZABLE)
 
     def test_browser_canvas_fills_the_viewport_without_page_chrome(self) -> None:
         canvas_style = MagicMock()
@@ -255,9 +257,9 @@ class BossPressureTests(unittest.TestCase):
         waves.elapsed = 600
         late_limit = waves.max_chain_hunters
 
-        self.assertEqual(early_limit, 5)
-        self.assertEqual(mid_limit, 7)
-        self.assertEqual(late_limit, 10)
+        self.assertEqual(early_limit, 3)
+        self.assertEqual(mid_limit, 5)
+        self.assertEqual(late_limit, 7)
 
     def test_regular_enemy_population_limit_scales_to_extreme_late_game(self) -> None:
         waves = WaveManager()
@@ -284,6 +286,24 @@ class BossPressureTests(unittest.TestCase):
 
         self.assertGreater(pursuit_speed, initial_speed)
         self.assertGreater(hunt_speed, pursuit_speed)
+
+    def test_boss_attacks_have_distinct_visual_effects(self) -> None:
+        cases = (
+            ("RAVAGER", "HUNT"),
+            ("WARDEN", "SHOCK"),
+            ("TYRANT", "RIFT PULSE"),
+        )
+        for role, expected_kind in cases:
+            with self.subTest(role=role):
+                boss = Enemy(100, 100, boss=True, boss_role=role)
+                boss.boss_ability_cooldown = 0
+                monster = Monster("Storm Bird", 120, 100, "Common")
+                combat = CombatSystem()
+
+                combat.update(0.016, [monster], [boss])
+
+                self.assertTrue(combat.boss_effects)
+                self.assertEqual(combat.boss_effects[-1]["kind"], expected_kind)
 
     def test_special_enemy_variants_have_distinct_sizes_and_labels(self) -> None:
         variants = ("ELITE", "SWIFT", "BRUTE", "RANGER", "HUNTER", "ANCHOR")
@@ -314,7 +334,7 @@ class BossPressureTests(unittest.TestCase):
 
         self.assertGreater(starting_position.distance_to(monster.pos), 0)
         self.assertGreater(monster.hunter_mark_timer, 0)
-        self.assertAlmostEqual(hunter.hunter_cooldown, 4.8)
+        self.assertAlmostEqual(hunter.hunter_cooldown, 6.5)
         self.assertTrue(combat.chain_links)
 
     def test_dragged_monster_cannot_use_abilities(self) -> None:
@@ -458,6 +478,8 @@ class GameManagerFeatureTests(unittest.TestCase):
         self.game.meta_progression.legacy_shards = 40
         self.click(self.game._meta_upgrade_rect(0).center)
         self.assertTrue(self.game.meta_progression.double_speed_unlocked)
+        self.game.meta_progression.upgrades["double_speed"] = 2
+        self.assertTrue(self.game.meta_progression.triple_speed_unlocked)
         self.click(self.game._meta_back_rect().center)
         self.click(self.game._menu_play_rect().center)
         self.click(self.game._speed_toggle_rect().center)
@@ -501,15 +523,28 @@ class GameManagerFeatureTests(unittest.TestCase):
         self.assertEqual(self.game.tutorial_step, 2)
         self.assertEqual(self.game.state, "monster_panel")
 
+        self.assertFalse(self.game.tutorial_panel_explored)
+        self.game.handle_event(
+            pygame.event.Event(
+                pygame.MOUSEBUTTONDOWN,
+                button=1,
+                pos=self.game._inspect_sleep_rect().center,
+            )
+        )
+        self.assertTrue(self.game.tutorial_panel_explored)
+        self.assertEqual(self.game.state, "monster_panel")
+
         self.game.handle_event(
             pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(1150, 54))
         )
         self.assertEqual(self.game.tutorial_step, 3)
         self.assertEqual(self.game.state, "playing")
-        self.assertFalse(self.game._tutorial_is_visible())
+        self.assertTrue(self.game._tutorial_is_visible())
+        self.assertFalse(self.game.exp_level_pending)
 
         self.game.state = "summon"
         self.game.summon_options = SummoningSystem().generate_options(option_count=2)
+        self.game.tutorial_step = 4
         self.assertTrue(self.game._tutorial_is_visible())
         self.game._draw_summon()
 
@@ -520,12 +555,12 @@ class GameManagerFeatureTests(unittest.TestCase):
                 pos=self.game._summon_card_rect(0).center,
             )
         )
-        self.assertEqual(self.game.tutorial_step, 4)
+        self.assertEqual(self.game.tutorial_step, 5)
 
         self.game.handle_event(
             pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(360, 634))
         )
-        self.assertEqual(self.game.tutorial_step, 5)
+        self.assertEqual(self.game.tutorial_step, 6)
         self.assertFalse(self.game.tutorial_active)
         self.assertEqual(self.game.state, "playing")
 
@@ -804,6 +839,19 @@ class GameManagerFeatureTests(unittest.TestCase):
         self.assertTrue(fire_system.fireballs)
         self.assertFalse(fire_system.lightning_bolts)
 
+    def test_arcane_lance_hits_one_more_enemy_per_tier(self) -> None:
+        for tier, expected_hits in ((1, 1), (2, 2), (3, 3)):
+            with self.subTest(tier=tier):
+                monster = Monster("Crystal Moth", 100, 100, "Common")
+                monster.natural_ability["tier"] = tier
+                enemies = [Enemy(180 + index * 55, 100) for index in range(4)]
+                ability_system = AbilitySystem()
+
+                ability_system.update(0.016, [monster], enemies)
+
+                hit_count = sum(enemy.total_damage_received > 0 for enemy in enemies)
+                self.assertEqual(hit_count, expected_hits)
+
         lightning_system = AbilitySystem()
         lightning_system.update(
             0.016,
@@ -875,9 +923,9 @@ class MetaProgressionTests(unittest.TestCase):
 
             reloaded = MetaProgression(save_path)
             self.assertTrue(reloaded.double_speed_unlocked)
-            self.assertEqual(reloaded.legacy_shards, 0)
+            self.assertEqual(reloaded.legacy_shards, 28)
             self.assertEqual(reloaded.award_run(125, 1, 17), 6)
-            self.assertEqual(MetaProgression(save_path).legacy_shards, 6)
+            self.assertEqual(MetaProgression(save_path).legacy_shards, 34)
 
     def test_browser_progress_uses_local_storage_and_reloads(self) -> None:
         storage = SimpleNamespace(getItem=lambda key: None, setItem=lambda key, value: None)
@@ -912,9 +960,9 @@ class MetaProgressionTests(unittest.TestCase):
         self.assertEqual(reloaded.legacy_shards, 0)
         self.assertTrue(all(rank == 0 for rank in reloaded.upgrades.values()))
 
-    def test_chrono_spindle_cost_is_late_game_expensive(self) -> None:
+    def test_chrono_spindle_cost_is_affordable(self) -> None:
         profile = MetaProgression(Path("unused-profile.json"))
-        self.assertEqual(profile.upgrade_cost("double_speed"), 40)
+        self.assertEqual(profile.upgrade_cost("double_speed"), 12)
 
     def test_reset_save_failure_restores_previous_progress(self) -> None:
         profile = self.game.meta_progression
@@ -1080,7 +1128,7 @@ class MetaProgressionTests(unittest.TestCase):
         )
         self.assertEqual(
             [monster.natural_ability["tier"] for monster in monsters],
-            [1, 1, 2, 2, 3],
+            [1, 1, 2, 2, 1],
         )
         self.assertEqual(monsters[-1].attack_damage / monsters[0].attack_damage, 3.5)
 

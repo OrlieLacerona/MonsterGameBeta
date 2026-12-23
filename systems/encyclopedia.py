@@ -13,6 +13,7 @@ class Encyclopedia:
         "RANGER": 5,
         "HUNTER": 5,
         "ANCHOR": 5,
+        "COLOSSUS": 3,
         "RAVAGER": 1,
         "WARDEN": 1,
         "TYRANT": 1,
@@ -20,35 +21,39 @@ class Encyclopedia:
     ENEMY_ENTRIES = {
         "STANDARD": (
             "Strider",
-            "A common pursuit enemy that closes directly on the nearest monster.",
+            "Normal enemy. Moves toward the nearest monster and attacks on contact.",
         ),
         "ELITE": (
             "Crowned Elite",
-            "A bulkier gold enemy with extra health and attack damage.",
+            "Gold enemy with above-average health and damage.",
         ),
         "SWIFT": (
             "Skirmisher",
-            "A cyan diamond enemy that moves much faster than normal striders.",
+            "Fast cyan enemy. Moves and pursues monsters more quickly.",
         ),
         "BRUTE": (
             "Bulwark",
-            "A slow, heavily armoured orange enemy with high health and damage.",
+            "Slow orange enemy with very high health and damage.",
         ),
         "RANGER": (
             "Hexcaster",
-            "A purple hexagon that curses nearby monsters, preventing them from being dragged.",
+            "Purple enemy that curses nearby monsters, preventing them from being dragged for a while.",
         ),
         "HUNTER": (
             "Chain Hunter",
-            "An orange cross-shaped predator that marks, damages, and pulls dragged or isolated monsters.",
+            "Orange enemy. Marks one nearby or dragged monster, slows it, deals damage, and pulls it a short distance.",
         ),
         "ANCHOR": (
             "Control Anchor",
-            "A green armoured enemy that heavily resists stun, root, and pull displacement.",
+            "Green enemy with very high stun, root, and pull resistance.",
+        ),
+        "COLOSSUS": (
+            "Dread Colossus",
+            "Slow, very large enemy with extremely high health and damage. Stun and damage-over-time effects are heavily reduced.",
         ),
         "RAVAGER": (
             "Rift Ravager",
-            "A red boss that enters Hunt mode and accelerates pursuit speed.",
+            "Red boss. Temporarily enters Hunt mode, accelerating pursuit.",
         ),
         "WARDEN": (
             "Iron Warden",

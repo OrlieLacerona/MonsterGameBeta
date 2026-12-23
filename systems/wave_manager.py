@@ -135,8 +135,8 @@ class WaveManager:
         late_game = elapsed - 300.0
         return (
             2.25
-            + late_game / 45.0
-            + late_game * late_game / 9000.0
+            + late_game / 32.0
+            + late_game * late_game / 6000.0
         )
 
     @property
@@ -151,10 +151,10 @@ class WaveManager:
     @property
     def max_chain_hunters(self) -> int:
         if self.elapsed >= 600:
-            return 10
-        if self.elapsed >= 300:
             return 7
-        return 5
+        if self.elapsed >= 300:
+            return 5
+        return 3
 
     def _spawn_batch_size(self) -> int:
         if self.elapsed >= 720:
@@ -191,6 +191,8 @@ class WaveManager:
         if self.elapsed < 60:
             return "STANDARD"
         roll = random.random()
+        if self.elapsed >= 600 and roll < 0.08:
+            return "COLOSSUS"
         elite_chance = min(0.30, 0.10 + self.elapsed / 2400.0)
         if roll < elite_chance:
             return "ELITE"
@@ -212,7 +214,7 @@ class WaveManager:
                 return "RANGER"
         if self.elapsed >= 60:
             roll = random.random()
-            hunter_chance = min(0.32, 0.16 + self.elapsed / 2600.0)
+            hunter_chance = min(0.24, 0.10 + self.elapsed / 3600.0)
             if roll < hunter_chance:
                 return "HUNTER"
         return "STANDARD"
@@ -236,6 +238,7 @@ class WaveManager:
             recurring_role_index = (milestone - 4) % 3
             boss_role = ("RAVAGER", "WARDEN", "TYRANT")[recurring_role_index]
             boss_scale = 1.7 + (milestone - 3) * 0.18
+        boss_scale *= 1.5
         boss = Enemy(
             pos.x,
             pos.y,

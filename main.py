@@ -11,7 +11,45 @@ _browser_canvas_size: tuple[int, int] | None = None
 
 
 def _create_display() -> pygame.Surface:
-    return pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
+    flags = pygame.RESIZABLE
+    if sys.platform != "emscripten":
+        flags |= pygame.SCALED
+    return pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT), flags)
+
+
+def _display_blit_rect(display_size: tuple[int, int]) -> pygame.Rect:
+    display_width, display_height = display_size
+    scale = min(
+        display_width / WINDOW_WIDTH,
+        display_height / WINDOW_HEIGHT,
+    )
+    width = max(1, int(WINDOW_WIDTH * scale))
+    height = max(1, int(WINDOW_HEIGHT * scale))
+    return pygame.Rect(
+        (display_width - width) // 2,
+        (display_height - height) // 2,
+        width,
+        height,
+    )
+
+
+def _draw_scaled(display: pygame.Surface, canvas: pygame.Surface) -> None:
+    display.fill((10, 16, 14))
+    blit_rect = _display_blit_rect(display.get_size())
+    scaled = pygame.transform.smoothscale(canvas, blit_rect.size)
+    display.blit(scaled, blit_rect)
+
+
+def _scale_mouse_event(event: pygame.event.Event, display: pygame.Surface) -> pygame.event.Event:
+    if not hasattr(event, "pos"):
+        return event
+    blit_rect = _display_blit_rect(display.get_size())
+    x, y = event.pos
+    if not blit_rect.collidepoint(x, y):
+        return pygame.event.Event(event.type, {**event.dict, "pos": (-1, -1)})
+    canvas_x = int((x - blit_rect.x) * WINDOW_WIDTH / blit_rect.width)
+    canvas_y = int((y - blit_rect.y) * WINDOW_HEIGHT / blit_rect.height)
+    return pygame.event.Event(event.type, {**event.dict, "pos": (canvas_x, canvas_y)})
 
 
 def _configure_browser_canvas() -> None:
@@ -71,9 +109,10 @@ def _configure_browser_canvas() -> None:
 async def main() -> None:
     pygame.init()
     pygame.display.set_caption(TITLE)
-    screen = _create_display()
+    display = _create_display()
+    canvas = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT)).convert_alpha()
     clock = pygame.time.Clock()
-    game = GameManager(screen)
+    game = GameManager(canvas)
     await asyncio.sleep(0)
     _configure_browser_canvas()
 
@@ -90,10 +129,17 @@ async def main() -> None:
             if event.type == pygame.QUIT:
                 running = False
             else:
+                if event.type in (
+                    pygame.MOUSEMOTION,
+                    pygame.MOUSEBUTTONDOWN,
+                    pygame.MOUSEBUTTONUP,
+                ):
+                    event = _scale_mouse_event(event, display)
                 game.handle_event(event)
 
         game.update(dt)
         game.draw()
+        _draw_scaled(display, canvas)
         pygame.display.flip()
         await asyncio.sleep(0)
 

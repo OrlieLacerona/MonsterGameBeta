@@ -60,7 +60,7 @@ class Monster(pygame.sprite.Sprite):
             raise ValueError(f"{natural_ability} is reserved for Legendary monsters.")
         self.natural_ability = {
             "name": natural_ability,
-            "tier": rarity_data["starting_ability_tier"],
+            "tier": 1 if rarity == "Legendary" else rarity_data["starting_ability_tier"],
         }
         self.ability_cooldowns = {natural_ability: 0.0}
         self.definition = definition
@@ -223,6 +223,8 @@ class Monster(pygame.sprite.Sprite):
                     * self.healing_received_multiplier
                     * dt,
                 )
+            self.pos.x = max(self.radius, min(WINDOW_WIDTH - self.radius, self.pos.x))
+            self.pos.y = max(self.radius, min(WINDOW_HEIGHT - self.radius, self.pos.y))
             self.rect.center = self.pos
             self.update_image()
             return
@@ -235,5 +237,7 @@ class Monster(pygame.sprite.Sprite):
             * self.healing_received_multiplier
             * dt,
         )
+        self.pos.x = max(self.radius, min(WINDOW_WIDTH - self.radius, self.pos.x))
+        self.pos.y = max(self.radius, min(WINDOW_HEIGHT - self.radius, self.pos.y))
         self.rect.center = self.pos
         self.update_image()

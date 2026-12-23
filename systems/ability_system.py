@@ -560,18 +560,20 @@ class AbilitySystem:
                         direction = nearest.pos - monster.pos
                         if direction.length_squared() > 0:
                             direction = direction.normalize()
-                            beam_range = min(620 + tier * 60, ability_range)
+                            beam_range = min(700 + tier * 100, ability_range)
                             beam_end = monster.pos + direction * beam_range
                             beam_hits = []
                             beam_directions = [direction]
-                            if tier >= 3:
+                            if tier >= 2:
                                 normal = pygame.Vector2(-direction.y, direction.x)
                                 beam_directions += [
-                                    (direction + normal * 0.25).normalize(),
-                                    (direction - normal * 0.25).normalize(),
+                                    (direction + normal * (0.18 if tier == 2 else 0.28)).normalize(),
+                                    (direction - normal * (0.18 if tier == 2 else 0.28)).normalize(),
                                 ]
                             hit_enemies = set()
+                            max_hits = tier
                             for beam_direction in beam_directions:
+                                candidates = []
                                 for enemy in enemies:
                                     if not enemy.alive:
                                         continue
@@ -583,11 +585,19 @@ class AbilitySystem:
                                         relative.x * beam_direction.y
                                         - relative.y * beam_direction.x
                                     )
-                                    if 0 <= along <= beam_range and perpendicular <= 28 + tier * 7:
-                                        enemy.take_damage(damage * (0.9 if tier >= 3 else 1.0))
-                                        hit_enemies.add(enemy)
-                                        beam_hits.append(enemy)
-                                        self._emit_burst(enemy.pos, (130, 245, 255), 5, 65)
+                                    if 0 <= along <= beam_range and perpendicular <= 36 + tier * 9:
+                                        candidates.append((along, enemy))
+                                candidates.sort(key=lambda item: item[0])
+                                for _, enemy in candidates:
+                                    if len(hit_enemies) >= max_hits:
+                                        break
+                                    lance_damage = damage * (1.05 if tier == 2 else 1.18 if tier >= 3 else 0.95)
+                                    enemy.take_damage(lance_damage)
+                                    hit_enemies.add(enemy)
+                                    beam_hits.append(enemy)
+                                    self._emit_burst(enemy.pos, (130, 245, 255), 5, 65)
+                                if len(hit_enemies) >= max_hits:
+                                    break
                             if beam_hits:
                                 beam_end = max(
                                     beam_hits,
@@ -619,15 +629,15 @@ class AbilitySystem:
 
                     elif kind == "gravity_well":
                         center = nearest.pos.copy()
-                        radius = 275 + tier * 50
+                        radius = 220 + tier * 35
                         self.gravity_wells.append({
                             "pos": center,
                             "radius": radius,
-                            "duration": 5.0 + tier,
+                            "duration": 4.0 + tier * 0.5,
                             "tick": 0.0,
                             "phase": 0.0,
-                            "damage": damage,
-                            "pull_speed": 180 + tier * 30,
+                            "damage": damage * 0.75,
+                            "pull_speed": 140 + tier * 20,
                         })
                         self._add_shockwave(
                             center,
@@ -678,17 +688,19 @@ class AbilitySystem:
                                     continue
                                 if offset.normalize().dot(direction) >= 0.55:
                                     projectiles_per_target = tier
-                                    self.thorn_projectiles.append({
-                                        "pos": monster.pos.copy(),
-                                        "target": enemy,
-                                        "damage": damage,
-                                        "poison_duration": 3.0 + tier * 0.5,
-                                        "poison_damage": damage * (0.12 + tier * 0.04),
-                                        "speed": 520 + tier * 35,
-                                        "duration": 1.5,
-                                        "angle": random.uniform(0, math.tau),
-                                    })
-                                    thorns_added += 1
+                                    for shot_index in range(projectiles_per_target):
+                                        self.thorn_projectiles.append({
+                                            "pos": monster.pos.copy(),
+                                            "target": enemy,
+                                            "damage": damage,
+                                            "poison_duration": 3.0 + tier * 0.5,
+                                            "poison_damage": damage * (0.12 + tier * 0.04),
+                                            "speed": 520 + tier * 35,
+                                            "duration": 1.5,
+                                            "angle": random.uniform(0, math.tau),
+                                            "offset": (shot_index - (projectiles_per_target - 1) * 0.5) * 10,
+                                        })
+                                    thorns_added += projectiles_per_target
                                     if tier >= 3:
                                         for spread in (-0.18, 0.18):
                                             spread_direction = (
@@ -1005,7 +1017,7 @@ class AbilitySystem:
                             for index in range(min(6, 3 + tier)):
                                 candidates = [
                                     enemy for enemy in remaining
-                                    if enemy.pos.distance_to(current_pos) <= 270 + tier * 35
+                                    if enemy.pos.distance_to(current_pos) <= 360 + tier * 45
                                 ]
                                 if not candidates:
                                     break
@@ -1599,8 +1611,6 @@ class AbilitySystem:
                                 ]
                             for shot_direction in shot_directions:
                                 shot_target = nearest.pos.copy()
-                                if len(shot_directions) > 1:
-                                    shot_target = monster.pos + shot_direction * monster.attack_range
                                 self.fireballs.append({
                                     "pos": monster.pos.copy(),
                                     "target": shot_target,
@@ -1793,15 +1803,24 @@ class AbilitySystem:
             direction = direction.normalize()
             side = pygame.Vector2(-direction.y, direction.x)
             center = thorn["pos"]
+            offset = thorn.get("offset", 0)
+            center = center + side * offset
             points = [
-                center + direction * 15,
-                center + side * 4,
-                center - direction * 11,
-                center - side * 4,
+                center + direction * 22,
+                center + side * 7,
+                center - direction * 16,
+                center - side * 7,
             ]
             point_tuples = [(int(point.x), int(point.y)) for point in points]
-            pygame.draw.polygon(surface, (95, 155, 65), point_tuples)
-            pygame.draw.polygon(surface, (195, 245, 125), point_tuples, 2)
+            pygame.draw.line(
+                surface,
+                (95, 155, 65),
+                (int(center.x - direction.x * 28), int(center.y - direction.y * 28)),
+                (int(center.x), int(center.y)),
+                5,
+            )
+            pygame.draw.polygon(surface, (115, 190, 75), point_tuples)
+            pygame.draw.polygon(surface, (215, 255, 135), point_tuples, 3)
             pygame.draw.circle(
                 surface,
                 (145, 215, 95),

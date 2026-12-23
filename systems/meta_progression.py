@@ -31,7 +31,7 @@ class MetaProgression:
     BROWSER_STORAGE_KEY = "monster-squad-meta-progress-v1"
     BASE_SQUAD_CAPACITY = 2
     MAX_RANKS = {
-        "double_speed": 1,
+        "double_speed": 2,
         "squad_capacity": 3,
         "fortune": 15,
         "starting_formation": 3,
@@ -66,42 +66,42 @@ class MetaProgression:
         "hard_mode": 1,
     }
     UPGRADES = {
-        "double_speed": "Chrono Spindle",
-        "squad_capacity": "Warband Charter",
-        "fortune": "Star Cartography",
-        "starting_formation": "Banner of Beginnings",
-        "veteran_recruits": "Veteran's Drill",
-        "heirloom_abilities": "Heirloom Runes",
-        "inheritance_slots": "Inheritance Pockets",
-        "extra_summon_choice": "Scout's Eye",
-        "tempered_blades": "Tempered Blades",
-        "ironblood": "Ironblood",
-        "swiftwind": "Swiftwind",
-        "keen_senses": "Keen Senses",
-        "battle_tempo": "Battle Tempo",
-        "arcane_conduit": "Arcane Conduit",
-        "cooldown_sigils": "Cooldown Sigils",
-        "ward_runes": "Ward Runes",
-        "healing_grace": "Healing Grace",
-        "essence_cache": "Essence Cache",
-        "salvagers_mark": "Salvager's Mark",
-        "alchemists_touch": "Alchemist's Touch",
-        "boss_bounty": "Boss Bounty",
-        "legacy_tithe": "Legacy Tithe",
-        "xp_scholar": "XP Scholar",
-        "phoenix_sigil": "Phoenix Sigil",
-        "ascendant_training": "Ascendant Training",
-        "arcane_reach": "Arcane Reach",
-        "essence_scavenger": "Essence Scavenger",
-        "boss_bane": "Boss Bane",
-        "legendary_resonance": "Legendary Resonance",
-        "ancient_blood": "Ancient Blood",
-        "mythic_velocity": "Mythic Velocity",
-        "starfall_pity": "Starfall Pity",
-        "hard_mode": "Apex Protocol",
+        "double_speed": "2x and 3x Game Speed",
+        "squad_capacity": "Extra Squad Slot",
+        "fortune": "Higher Rarity Chance",
+        "starting_formation": "Extra Starting Monsters",
+        "veteran_recruits": "Extra Starting Levels",
+        "heirloom_abilities": "Stronger Starting Abilities",
+        "inheritance_slots": "Extra Inheritance Slots",
+        "extra_summon_choice": "Extra Summon Choice",
+        "tempered_blades": "More Attack Damage",
+        "ironblood": "More Maximum Health",
+        "swiftwind": "Squad Movement Speed",
+        "keen_senses": "Squad Attack Range",
+        "battle_tempo": "Faster Basic Attacks",
+        "arcane_conduit": "More Ability Damage",
+        "cooldown_sigils": "Faster Ability Cooldowns",
+        "ward_runes": "Less Incoming Damage",
+        "healing_grace": "Stronger Healing",
+        "essence_cache": "Extra Starting Essence",
+        "salvagers_mark": "More Essence from Choices",
+        "alchemists_touch": "More Essence from Conversion",
+        "boss_bounty": "More Essence from Bosses",
+        "legacy_tithe": "Bonus Legacy Shards",
+        "xp_scholar": "More Enemy Experience",
+        "phoenix_sigil": "Revive One Monster",
+        "ascendant_training": "Epic and Legendary Starting Levels",
+        "arcane_reach": "More Ability Range",
+        "essence_scavenger": "Essence from Ten Enemy Kills",
+        "boss_bane": "Boss Damage Bonus",
+        "legendary_resonance": "Legendary Ability Damage",
+        "ancient_blood": "Legendary Damage Resistance",
+        "mythic_velocity": "Legendary Speed",
+        "starfall_pity": "Faster Legendary Pity",
+        "hard_mode": "Hard Mode",
     }
     UPGRADE_DESCRIPTIONS = {
-        "double_speed": "Permanently unlocks optional 2x and 3x game speeds.",
+        "double_speed": "Rank 1 unlocks 2x speed. Rank 2 adds 3x speed as the next cycle.",
         "squad_capacity": "Adds one permanent squad slot each rank.",
         "fortune": "Greatly improves odds of finding higher monster rarities.",
         "starting_formation": "Begin each run with more Common allies.",
@@ -179,7 +179,7 @@ class MetaProgression:
         )),
     )
     UPGRADE_COST_CURVES = {
-        "double_speed": (40, 0),
+        "double_speed": (12, 30),
         "squad_capacity": (5, 4),
         "fortune": (4, 1),
         "starting_formation": (6, 8),
@@ -319,6 +319,10 @@ class MetaProgression:
     @property
     def double_speed_unlocked(self) -> bool:
         return self.upgrades["double_speed"] > 0
+
+    @property
+    def triple_speed_unlocked(self) -> bool:
+        return self.upgrades["double_speed"] >= 2
 
     @property
     def hard_mode_unlocked(self) -> bool:

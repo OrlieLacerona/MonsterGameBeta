@@ -22,12 +22,6 @@ class SummoningSystem:
         (22.0, 26.0, 21.5, 18.0, 12.5),
     )
 
-    def __init__(self) -> None:
-        self.guaranteed_min_rarity = None
-
-    def set_milestone_guarantee(self, rarity: str) -> None:
-        self.guaranteed_min_rarity = rarity
-
     def generate_options(
         self,
         fortune_rank: int = 0,
@@ -36,15 +30,12 @@ class SummoningSystem:
         options = []
         for index in range(max(1, option_count)):
             rarity = self._roll_rarity(fortune_rank)
-            if index == 0 and self.guaranteed_min_rarity:
-                rarity = self.guaranteed_min_rarity
             name = random.choice(list(MONSTER_DEFINITIONS))
             options.append({
                 "name": name,
                 "display_name": monster_display_name(name, rarity),
                 "rarity": rarity,
             })
-        self.guaranteed_min_rarity = None
         return options
 
     @classmethod

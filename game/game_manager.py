@@ -80,8 +80,10 @@ class GameManager:
         self.show_ability_text = True
         self.nerd_mode = False
         self.show_monster_names = True
-        self.show_monster_info = True
+        self.show_enemy_names = False
+        self.show_monster_info = False
         self.show_dps = True
+        self.show_damage_numbers = True
         self.game_speed = 1.0
         self.text_options_expanded = False
         self.touch_inspect_mode = False
@@ -90,6 +92,8 @@ class GameManager:
         self.tutorial_active = False
         self.tutorial_step = 0
         self.tutorial_elapsed = 0.0
+        self.tutorial_level_pending_timer = 0.0
+        self.tutorial_panel_explored = False
         self.dps_time = 0.0
         self.dps_samples: deque[tuple[float, float]] = deque()
         self.tracked_enemies: dict[int, tuple[Enemy, float]] = {}
@@ -106,8 +110,10 @@ class GameManager:
         self.nerd_mode = False
         self.show_ability_text = True
         self.show_monster_names = True
-        self.show_monster_info = True
+        self.show_enemy_names = False
+        self.show_monster_info = False
         self.show_dps = True
+        self.show_damage_numbers = True
         self.text_options_expanded = False
         self.touch_inspect_mode = False
         self.control_mode = "auto"
@@ -203,6 +209,8 @@ class GameManager:
         self.tutorial_active = False
         self.tutorial_step = 0
         self.tutorial_elapsed = 0.0
+        self.tutorial_level_pending_timer = 0.0
+        self.tutorial_panel_explored = False
         self.state = "playing"
         self.has_active_run = True
         self.game_over = False
@@ -241,6 +249,8 @@ class GameManager:
         self.tutorial_active = True
         self.tutorial_step = 0
         self.tutorial_elapsed = 0.0
+        self.tutorial_level_pending_timer = 0.0
+        self.tutorial_panel_explored = False
         self.state = "playing"
 
     def _create_monster(self, name: str, x: float, y: float, rarity: str) -> Monster:
@@ -301,7 +311,9 @@ class GameManager:
         monster.inherited_slots += self.meta_progression.upgrades["inheritance_slots"]
         monster.natural_ability["tier"] = min(
             3,
-            RARITIES[rarity]["starting_ability_tier"]
+            1
+            if rarity == "Legendary"
+            else RARITIES[rarity]["starting_ability_tier"]
             + self.meta_progression.upgrades["heirloom_abilities"],
         )
         monster.refresh_attack_style()
@@ -435,6 +447,18 @@ class GameManager:
                     return
                 if (
                     self.text_options_expanded
+                    and self._enemy_names_toggle_rect().collidepoint(event.pos)
+                ):
+                    self.show_enemy_names = not self.show_enemy_names
+                    return
+                if (
+                    self.text_options_expanded
+                    and self._damage_numbers_toggle_rect().collidepoint(event.pos)
+                ):
+                    self.show_damage_numbers = not self.show_damage_numbers
+                    return
+                if (
+                    self.text_options_expanded
                     and self._nerd_mode_toggle_rect().collidepoint(event.pos)
                 ):
                     self.nerd_mode = not self.nerd_mode
@@ -450,11 +474,14 @@ class GameManager:
                     return
                 if self.text_options_expanded and self._speed_toggle_rect().collidepoint(event.pos):
                     if self.meta_progression.double_speed_unlocked:
-                        self.game_speed = {
-                            1.0: 2.0,
-                            2.0: 3.0,
-                            3.0: 1.0,
-                        }[self.game_speed]
+                        if self.meta_progression.triple_speed_unlocked:
+                            self.game_speed = {
+                                1.0: 2.0,
+                                2.0: 3.0,
+                                3.0: 1.0,
+                            }[self.game_speed]
+                        else:
+                            self.game_speed = 2.0 if self.game_speed == 1.0 else 1.0
                     return
                 if self.text_options_expanded:
                     self.text_options_expanded = False
@@ -483,6 +510,17 @@ class GameManager:
         dt *= self.game_speed
         if self.tutorial_active:
             self.tutorial_elapsed += dt
+            if self.tutorial_step < 3:
+                self.wave_manager.enemies = [
+                    enemy for enemy in self.wave_manager.enemies if enemy.alive
+                ]
+                living_monsters = [monster for monster in self.monsters if monster.alive]
+                for monster in living_monsters:
+                    monster.update(dt)
+                    monster.pos.x = max(monster.radius, min(WINDOW_WIDTH - monster.radius, monster.pos.x))
+                    monster.pos.y = max(monster.radius, min(WINDOW_HEIGHT - monster.radius, monster.pos.y))
+                    monster.rect.center = monster.pos
+                return
         previous_boss_message = self.wave_manager.boss_arrival_message
         self.wave_manager.update(dt)
         if (
@@ -555,6 +593,8 @@ class GameManager:
             self.selected_summon = None
             self.inheritance_mode = False
             self.replacement_mode = False
+            if self.tutorial_active and self.tutorial_step == 3:
+                self.tutorial_step = 4
 
         if not any(monster.alive for monster in self.monsters):
             self.game_over = True
@@ -702,7 +742,8 @@ class GameManager:
         self.nerd_mode = False
         self.show_ability_text = True
         self.show_monster_names = True
-        self.show_monster_info = True
+        self.show_enemy_names = False
+        self.show_monster_info = False
         self.show_dps = True
         self.text_options_expanded = False
         self.touch_inspect_mode = False
@@ -723,11 +764,7 @@ class GameManager:
             self.meta_progression.upgrades["boss_bounty"] * 5
         )
         count = self.wave_manager.bosses_defeated
-        if count == 1:
-            self.summoning_system.set_milestone_guarantee("Rare")
-        elif count == 2:
-            self.summoning_system.set_milestone_guarantee("Epic")
-        elif count >= 3:
+        if count >= 3:
             self.essence_system.essence += 50
             self.wave_manager.final_boss_defeated = True
 
@@ -756,8 +793,8 @@ class GameManager:
             for index, option in enumerate(self.summon_options):
                 if self._summon_card_rect(index).collidepoint(x, y):
                     self.selected_summon = option
-                    if self.tutorial_active and self.tutorial_step == 3:
-                        self.tutorial_step = 4
+                    if self.tutorial_active and self.tutorial_step == 4:
+                        self.tutorial_step = 5
                     return
 
             if self.selected_summon:
@@ -773,24 +810,24 @@ class GameManager:
                         self.monsters.append(recruited)
                         self._award_choice_essence()
                         self._close_summon()
-                        if self.tutorial_active and self.tutorial_step == 4:
+                        if self.tutorial_active and self.tutorial_step == 5:
                             self.tutorial_active = False
-                            self.tutorial_step = 5
+                            self.tutorial_step = 6
                     else:
                         self.replacement_mode = True
                 elif pygame.Rect(530, bottom_y, 220, 48).collidepoint(x, y):
                     self.inheritance_mode = True
-                    if self.tutorial_active and self.tutorial_step == 4:
+                    if self.tutorial_active and self.tutorial_step == 5:
                         self.tutorial_active = False
-                        self.tutorial_step = 5
+                        self.tutorial_step = 6
                 elif pygame.Rect(810, bottom_y, 220, 48).collidepoint(x, y):
                     reward = self._conversion_reward(self.selected_summon["rarity"])
                     self.essence_system.essence += reward
                     self.last_exp_value = reward + self._award_choice_essence()
                     self._close_summon()
-                    if self.tutorial_active and self.tutorial_step == 4:
+                    if self.tutorial_active and self.tutorial_step == 5:
                         self.tutorial_active = False
-                        self.tutorial_step = 5
+                        self.tutorial_step = 6
         elif self.inheritance_replacement_mode:
             target = self.inheritance_replacement_target
             if target and self.selected_summon:
@@ -860,21 +897,30 @@ class GameManager:
             return
         if pygame.Rect(1040, 30, 220, 48).collidepoint(event.pos):
             if self.tutorial_active and self.tutorial_step == 2:
+                if not self.tutorial_panel_explored:
+                    return
                 self.tutorial_step = 3
+                self.state = "playing"
+                return
             self.state = "playing"
             return
         if not self.selected_monster:
             return
 
         if self._inspect_sleep_rect().collidepoint(event.pos):
+            if self.tutorial_active and self.tutorial_step == 2:
+                self.tutorial_panel_explored = True
             if self.selected_monster.sleeping:
                 self.selected_monster.wake()
             else:
                 self.selected_monster.start_resting()
-            self.state = "playing"
+            if not (self.tutorial_active and self.tutorial_step == 2):
+                self.state = "playing"
             return
 
         if pygame.Rect(100, 570, 260, 50).collidepoint(event.pos):
+            if self.tutorial_active and self.tutorial_step == 2:
+                self.tutorial_panel_explored = True
             self.essence_system.level_monster(self.selected_monster)
 
         abilities = [
@@ -886,6 +932,8 @@ class GameManager:
                 ability["tier"] < 3
                 and self._inspect_upgrade_rect(index).collidepoint(event.pos)
             ):
+                if self.tutorial_active and self.tutorial_step == 2:
+                    self.tutorial_panel_explored = True
                 cost = 15 if ability["tier"] == 1 else 30
                 if self.essence_system.essence >= cost:
                     self.essence_system.essence -= cost
@@ -1248,6 +1296,63 @@ class GameManager:
                 self.screen.blit(chain_surface, (0, 0))
         for x, y, remaining in self.combat_system.hit_effects:
             pygame.draw.circle(self.screen, (255, 255, 190), (int(x), int(y)), 5)
+        for effect in self.combat_system.boss_effects:
+            pos = effect["pos"]
+            kind = effect["kind"]
+            color = effect["color"]
+            radius = effect["radius"]
+            progress = 1.0 - max(0.0, effect["duration"]) / (
+                1.25 if kind == "RIFT PULSE" else 1.1 if kind == "SHOCK" else 1.0
+            )
+            current_radius = int(radius * min(1.0, progress + 0.15))
+            surface = pygame.Surface(
+                (radius * 2 + 12, radius * 2 + 12),
+                pygame.SRCALPHA,
+            )
+            center = (radius + 6, radius + 6)
+            pygame.draw.circle(surface, (*color, 70), center, current_radius)
+            pygame.draw.circle(surface, (*color, 220), center, current_radius, 5)
+            if kind == "HUNT":
+                for angle in range(0, 360, 45):
+                    radians = math.radians(angle)
+                    end = (
+                        int(center[0] + math.cos(radians) * current_radius),
+                        int(center[1] + math.sin(radians) * current_radius),
+                    )
+                    pygame.draw.line(surface, (*color, 190), center, end, 3)
+            elif kind == "SHOCK":
+                for offset in (-1, 1):
+                    pygame.draw.arc(
+                        surface,
+                        (*color, 210),
+                        (radius - current_radius // 2, radius - current_radius // 2, current_radius, current_radius),
+                        0.2 + offset * 0.8,
+                        2.0 + offset * 0.8,
+                        4,
+                    )
+            else:
+                for offset in (-1, 0, 1):
+                    arc_rect = pygame.Rect(
+                        center[0] - current_radius + offset * 24,
+                        center[1] - current_radius + offset * 24,
+                        current_radius * 2 - abs(offset) * 48,
+                        current_radius * 2 - abs(offset) * 48,
+                    )
+                    if arc_rect.width > 0:
+                        pygame.draw.arc(surface, (*color, 190), arc_rect, 0.2, 5.8, 3)
+            self.screen.blit(
+                surface,
+                (int(pos.x) - radius - 6, int(pos.y) - radius - 6),
+            )
+            label = self.small_font.render(kind, True, (*color, 255))
+            self.screen.blit(
+                label,
+                label.get_rect(center=(int(pos.x), int(pos.y) - radius - 18)),
+            )
+        if self.show_damage_numbers:
+            for x, y, damage, remaining in self.combat_system.damage_numbers:
+                label = self.small_font.render(str(max(1, int(damage))), True, (255, 235, 150))
+                self.screen.blit(label, label.get_rect(center=(int(x), int(y))))
         for x, y, radius, remaining, color in self.ability_system.effect_rings:
             ring = pygame.Surface((int(radius) * 2 + 8, int(radius) * 2 + 8), pygame.SRCALPHA)
             pygame.draw.circle(ring, (*color, 180), (int(radius) + 4, int(radius) + 4), int(radius), 3)
@@ -1318,7 +1423,7 @@ class GameManager:
         steps = (
             (
                 "DRAG YOUR MONSTER",
-                "Drag the highlighted monster to reposition it.",
+                "Drag the highlighted monster to reposition it. Monsters do not act while held.",
             ),
             (
                 "INSPECT A MONSTER",
@@ -1329,12 +1434,16 @@ class GameManager:
                 ),
             ),
             (
-                "CLOSE INSPECT",
-                "Click BACK to leave the monster panel.",
+                "EXPLORE THE MONSTER PANEL",
+                "Try the Sleep button or an Ability Tier upgrade, then click BACK.",
             ),
             (
-                "LEVEL UP! CHOOSE A MONSTER",
-                "A level-up opened summon choices. Select a monster.",
+                "DEFEAT ENEMIES AND EARN EXP",
+                "Enemies now spawn. Defeat enemies to earn EXP; you must level up yourself.",
+            ),
+            (
+                "LEVEL UP!",
+                "EXP filled. Choose a summon from the highlighted card.",
             ),
             (
                 "RECRUIT OR INHERIT",
@@ -1362,7 +1471,11 @@ class GameManager:
         self.screen.blit(skip_hint, skip_hint.get_rect(center=(panel.centerx, panel.bottom - 18)))
 
         targets = self._tutorial_targets()
-        for target in targets:
+        if self.tutorial_step in (4, 5):
+            card_targets = targets
+        else:
+            card_targets = []
+        for target in targets if self.tutorial_step not in (2, 4, 5) else []:
             start = pygame.Vector2(panel.centerx, panel.bottom)
             end = pygame.Vector2(target)
             self._draw_tutorial_arrow(start, end)
@@ -1378,7 +1491,7 @@ class GameManager:
     def _tutorial_is_visible(self) -> bool:
         if not self.tutorial_active:
             return False
-        if self.tutorial_step == 3:
+        if self.tutorial_step == 4:
             return self.state == "summon"
         return True
 
@@ -1389,11 +1502,14 @@ class GameManager:
         if self.tutorial_step in (0, 1):
             return [monster.pos.copy()]
         if self.tutorial_step == 2:
-            return [pygame.Vector2(1150, 54)]
+            return []
         if self.tutorial_step == 3:
+            if self.wave_manager.enemies:
+                return [self.wave_manager.enemies[0].pos.copy()]
+        if self.tutorial_step == 4:
             if self.summon_options:
                 return [pygame.Vector2(self._summon_card_rect(0).center)]
-        if self.tutorial_step == 4:
+        if self.tutorial_step == 5:
             return [
                 pygame.Vector2(360, 634),
                 pygame.Vector2(640, 634),
@@ -1454,6 +1570,8 @@ class GameManager:
         for enemy in self.wave_manager.enemies:
             if not enemy.alive:
                 continue
+            if not self.show_enemy_names:
+                continue
             if enemy.boss:
                 label_text = enemy.boss_title
                 color = (255, 225, 135)
@@ -1466,6 +1584,7 @@ class GameManager:
                     "RANGER": (215, 188, 255),
                     "HUNTER": (255, 180, 90),
                     "ANCHOR": (210, 235, 198),
+                    "COLOSSUS": (205, 180, 205),
                 }.get(enemy.variant, (255, 255, 255))
             else:
                 continue
@@ -1533,16 +1652,24 @@ class GameManager:
         return pygame.Rect(1000, 140, 255, 28)
 
     @staticmethod
+    def _enemy_names_toggle_rect() -> pygame.Rect:
+        return pygame.Rect(1000, 204, 255, 28)
+
+    @staticmethod
+    def _damage_numbers_toggle_rect() -> pygame.Rect:
+        return pygame.Rect(1000, 236, 255, 28)
+
+    @staticmethod
     def _dps_toggle_rect() -> pygame.Rect:
         return pygame.Rect(1000, 172, 255, 28)
 
     @staticmethod
     def _speed_toggle_rect() -> pygame.Rect:
-        return pygame.Rect(1000, 268, 255, 28)
+        return pygame.Rect(1000, 300, 255, 28)
 
     @staticmethod
     def _nerd_mode_toggle_rect() -> pygame.Rect:
-        return pygame.Rect(1000, 236, 255, 28)
+        return pygame.Rect(1000, 268, 255, 28)
 
     @staticmethod
     def _text_options_button_rect() -> pygame.Rect:
@@ -1579,6 +1706,16 @@ class GameManager:
                 self._monster_names_toggle_rect(),
                 "Monster names",
                 self.show_monster_names,
+            )
+            self._draw_text_toggle(
+                self._enemy_names_toggle_rect(),
+                "Enemy names",
+                self.show_enemy_names,
+            )
+            self._draw_text_toggle(
+                self._damage_numbers_toggle_rect(),
+                "Damage numbers",
+                self.show_damage_numbers,
             )
             self._draw_text_toggle(
                 self._monster_info_toggle_rect(),
@@ -1806,11 +1943,11 @@ class GameManager:
                 parts.append("Roots the group and damages an outer frost ring")
         elif kind == "arcane_lance":
             if tier == 1:
-                parts.append("Pierces all enemies in a narrow beam")
+                parts.append("Hits 1 enemy in a narrow beam")
             elif tier == 2:
-                parts.append("Pierces with a wider beam")
+                parts.append("Hits 2 enemies with a wider beam")
             else:
-                parts.append("Pierces in three split beams")
+                parts.append("Hits 3 enemies across three split beams")
         elif kind == "root_snare":
             if tier == 1:
                 parts.append("Roots the nearest enemy cluster")
@@ -1956,6 +2093,42 @@ class GameManager:
                 (card_x + 18, details_y + 62),
             )
 
+        if self.tutorial_active and self.tutorial_step == 4 and not self.selected_summon:
+            level_card = pygame.Rect(440, 570, 400, 82)
+            pygame.draw.rect(self.screen, (28, 42, 37), level_card, border_radius=8)
+            pygame.draw.rect(self.screen, (225, 185, 95), level_card, 2, border_radius=8)
+            self.screen.blit(
+                self.font.render("LEVEL UP!", True, (255, 225, 150)),
+                (level_card.x + 14, level_card.y + 10),
+            )
+            level_lines = self._wrap_roster_text(
+                "Choose a summon card above to open the recruit or inherit options.",
+                level_card.width - 28,
+            )
+            for line_index, line in enumerate(level_lines[:2]):
+                self.screen.blit(
+                    self.small_font.render(line, True, TEXT_COLOR),
+                    (level_card.x + 14, level_card.y + 42 + line_index * 16),
+                )
+
+        if self.tutorial_active and self.tutorial_step == 5 and self.selected_summon:
+            choice_card = pygame.Rect(440, 550, 400, 82)
+            pygame.draw.rect(self.screen, (28, 42, 37), choice_card, border_radius=8)
+            pygame.draw.rect(self.screen, (225, 185, 95), choice_card, 2, border_radius=8)
+            self.screen.blit(
+                self.font.render("CHOOSE RECRUIT OR INHERIT", True, (255, 225, 150)),
+                (choice_card.x + 14, choice_card.y + 10),
+            )
+            choice_lines = self._wrap_roster_text(
+                "Recruit adds the summon. Inherit gives only its ability to an existing monster.",
+                choice_card.width - 28,
+            )
+            for line_index, line in enumerate(choice_lines[:2]):
+                self.screen.blit(
+                    self.small_font.render(line, True, TEXT_COLOR),
+                    (choice_card.x + 14, choice_card.y + 42 + line_index * 16),
+                )
+
         if self.selected_summon:
             recruit = pygame.Rect(250, 610, 220, 48)
             inherit = pygame.Rect(530, 610, 220, 48)
@@ -1975,7 +2148,7 @@ class GameManager:
             self.screen.blit(self.small_font.render(recruit_label, True, TEXT_COLOR), recruit.move(0, -7).inflate(-10, -20))
             self.screen.blit(self.small_font.render(f"INHERIT (+{choice_reward} ESSENCE)", True, TEXT_COLOR), inherit.move(0, -7).inflate(-10, -20))
             reward = self._conversion_reward(self.selected_summon["rarity"])
-            self.screen.blit(self.small_font.render(f"CONVERT (+{reward + choice_reward})", True, TEXT_COLOR), convert.move(0, -7).inflate(-10, -20))
+            self.screen.blit(self.small_font.render(f"CONVERT (+{reward + choice_reward} ESSENCE)", True, TEXT_COLOR), convert.move(0, -7).inflate(-10, -20))
 
     def _draw_replacement(self) -> None:
         choice_reward = (
@@ -2027,6 +2200,27 @@ class GameManager:
             title_text = "Choose a monster to receive the natural ability"
         title = self.font.render(title_text, True, TEXT_COLOR)
         self.screen.blit(title, title.get_rect(center=(WINDOW_WIDTH // 2, 150)))
+        if self.selected_summon:
+            summoned = self._create_monster(
+                self.selected_summon["name"],
+                0,
+                0,
+                self.selected_summon["rarity"],
+            )
+            detail = self._ability_detail_text(
+                ability_name,
+                summoned.natural_ability["tier"],
+                summoned,
+            )
+            incoming = self.small_font.render(
+                f"Inherited ability: {ability_name} - Tier {summoned.natural_ability['tier']} | {detail}",
+                True,
+                (180, 215, 255),
+            )
+            self.screen.blit(
+                incoming,
+                incoming.get_rect(center=(WINDOW_WIDTH // 2, 178)),
+            )
         for index, monster in enumerate(self.monsters):
             panel = self._squad_choice_rect(index)
             pygame.draw.rect(self.screen, (38, 48, 43), panel, border_radius=8)
@@ -2036,6 +2230,17 @@ class GameManager:
             self.screen.blit(self.small_font.render(monster.attack_style_label, True, TEXT_COLOR), (panel.x + 12, panel.y + 77))
             capacity = f"{len(monster.inherited_abilities)} / {monster.inherited_slots} inherited slots"
             self.screen.blit(self.small_font.render(capacity, True, TEXT_COLOR), (panel.x + 12, panel.y + 100))
+            ability_names = [monster.natural_ability] + monster.inherited_abilities
+            has_text = "Has: " + " | ".join(
+                f"{ability['name']} T{ability['tier']}"
+                for ability in ability_names
+            )
+            has_lines = self._wrap_roster_text(has_text, panel.width - 24)
+            for line_index, line in enumerate(has_lines[:3]):
+                self.screen.blit(
+                    self.small_font.render(line, True, (205, 220, 210)),
+                    (panel.x + 12, panel.y + 118 + line_index * 16),
+                )
             ability_name = ""
             if self.selected_summon:
                 definition = MONSTER_DEFINITIONS[self.selected_summon["name"]]
@@ -2061,7 +2266,13 @@ class GameManager:
                 message = "Click to inherit"
                 color = (145, 225, 160)
             if message:
-                self.screen.blit(self.small_font.render(message, True, color), (panel.x + 12, panel.y + 135))
+                message_lines = self._wrap_roster_text(message, panel.width - 24)
+                status_y = panel.bottom - 28 - (len(message_lines[:2]) - 1) * 16
+                for line_index, line in enumerate(message_lines[:2]):
+                    self.screen.blit(
+                        self.small_font.render(line, True, color),
+                        (panel.x + 12, status_y + line_index * 16),
+                    )
         back = self._inherit_back_rect()
         pygame.draw.rect(self.screen, (90, 90, 90), back, border_radius=6)
         self.screen.blit(self.small_font.render("BACK", True, TEXT_COLOR), back.move(0, -7).inflate(-80, -20))
@@ -2102,7 +2313,8 @@ class GameManager:
             f"Incoming: {ability_name} - "
             f"{self._ability_detail_text(
                 ability_name,
-                RARITIES[self.selected_summon['rarity']]['starting_ability_tier'],
+                1 if self.selected_summon['rarity'] == 'Legendary'
+                else RARITIES[self.selected_summon['rarity']]['starting_ability_tier'],
                 monster,
             )}",
             max_width=1080,
@@ -2156,7 +2368,12 @@ class GameManager:
         self.screen.fill((24, 34, 30))
         close = pygame.Rect(1040, 30, 220, 48)
         pygame.draw.rect(self.screen, (90, 90, 90), close, border_radius=6)
-        self.screen.blit(self.small_font.render("BACK", True, TEXT_COLOR), close.move(0, -7).inflate(-80, -20))
+        close_label = "EXPLORE FIRST" if (
+            self.tutorial_active
+            and self.tutorial_step == 2
+            and not self.tutorial_panel_explored
+        ) else "BACK"
+        self.screen.blit(self.small_font.render(close_label, True, TEXT_COLOR), close.move(0, -7).inflate(-80, -20))
         if not self.selected_monster:
             return
         monster = self.selected_monster
@@ -2183,18 +2400,20 @@ class GameManager:
             self.screen.blit(reach_hint, (100, stats_bottom + 42))
         if monster.sleeping:
             rest_status = (
-                "Resting at center; vulnerable while recovering."
+                "Sleeping stops moving, attacking, and abilities, but restores HP slowly."
                 if monster.resting_at_center
-                else "Walking to center; recovery starts on arrival."
+                else "Walking to center: sleep stops actions; recovery starts on arrival."
             )
             status_color = (165, 220, 245)
         else:
-            rest_status = "Sleep restores HP slowly; enemies can still attack."
+            rest_status = "Sleep stops movement and attacks while restoring HP slowly."
             status_color = (190, 200, 190)
-        self.screen.blit(
-            self.small_font.render(rest_status, True, status_color),
-            (100, stats_bottom + 72),
-        )
+        rest_lines = self._wrap_roster_text(rest_status, 330)
+        for line_index, line in enumerate(rest_lines[:3]):
+            self.screen.blit(
+                self.small_font.render(line, True, status_color),
+                (100, stats_bottom + 72 + line_index * 18),
+            )
 
         upgrade = pygame.Rect(100, 570, 260, 50)
         cost = self.essence_system.leveling_cost(monster)
@@ -2215,6 +2434,12 @@ class GameManager:
 
         abilities = [monster.natural_ability] + monster.inherited_abilities
         self.screen.blit(self.font.render("Abilities", True, TEXT_COLOR), (450, 150))
+        tier_hint = self.small_font.render(
+            "Tier upgrades improve ability damage and effects.",
+            True,
+            (205, 220, 210),
+        )
+        self.screen.blit(tier_hint, (450, 216))
         for index, ability in enumerate(abilities):
             rect = self._inspect_ability_row_rect(index)
             pygame.draw.rect(self.screen, (48, 58, 53), rect, border_radius=6)
@@ -2248,6 +2473,58 @@ class GameManager:
             else:
                 maxed = self.small_font.render("MAX TIER", True, (190, 210, 195))
                 self.screen.blit(maxed, maxed.get_rect(center=self._inspect_upgrade_rect(index).center))
+
+        if self.tutorial_active and self.tutorial_step == 2:
+            if not self.tutorial_panel_explored:
+                sleep_card = pygame.Rect(330, 520, 310, 90)
+                pygame.draw.rect(self.screen, (28, 42, 37), sleep_card, border_radius=8)
+                pygame.draw.rect(self.screen, (225, 185, 95), sleep_card, 2, border_radius=8)
+                self.screen.blit(
+                    self.font.render("SLEEP MODE", True, (255, 225, 150)),
+                    (sleep_card.x + 14, sleep_card.y + 10),
+                )
+                sleep_explanation = self._wrap_roster_text(
+                    "Stops movement, attacks, and abilities while restoring health.",
+                    sleep_card.width - 28,
+                )
+                for line_index, line in enumerate(sleep_explanation[:3]):
+                    self.screen.blit(
+                        self.small_font.render(line, True, TEXT_COLOR),
+                        (sleep_card.x + 14, sleep_card.y + 43 + line_index * 16),
+                    )
+                pygame.draw.line(
+                    self.screen,
+                    (225, 185, 95),
+                    sleep_card.bottomleft,
+                    sleep_button.midtop,
+                    3,
+                )
+
+                for ability_index in range(min(1, len(abilities))):
+                    upgrade_card = pygame.Rect(660, 300, 340, 100)
+                    pygame.draw.rect(self.screen, (28, 42, 37), upgrade_card, border_radius=8)
+                    pygame.draw.rect(self.screen, (225, 185, 95), upgrade_card, 2, border_radius=8)
+                    self.screen.blit(
+                        self.font.render("UPGRADE TIER", True, (255, 225, 150)),
+                        (upgrade_card.x + 14, upgrade_card.y + 10),
+                    )
+                    upgrade_explanation = self._wrap_roster_text(
+                        "Improves the ability. The button shows the Essence cost.",
+                        upgrade_card.width - 28,
+                    )
+                    for line_index, line in enumerate(upgrade_explanation[:3]):
+                        self.screen.blit(
+                            self.small_font.render(line, True, TEXT_COLOR),
+                            (upgrade_card.x + 14, upgrade_card.y + 43 + line_index * 16),
+                        )
+                    target = self._inspect_upgrade_rect(ability_index)
+                    pygame.draw.line(
+                        self.screen,
+                        (225, 185, 95),
+                        upgrade_card.midbottom,
+                        target.midleft,
+                        3,
+                    )
 
         self.screen.blit(self.font.render(f"Essence: {self.essence_system.essence}", True, TEXT_COLOR), (100, 520))
 
@@ -2378,11 +2655,11 @@ class GameManager:
 
     @staticmethod
     def _inspect_ability_row_rect(index: int) -> pygame.Rect:
-        return pygame.Rect(450, 180 + index * 64, 530, 60)
+        return pygame.Rect(450, 260 + index * 54, 530, 50)
 
     @staticmethod
     def _inspect_upgrade_rect(index: int) -> pygame.Rect:
-        return pygame.Rect(1000, 189 + index * 64, 250, 42)
+        return pygame.Rect(1000, 269 + index * 54, 250, 42)
 
     @staticmethod
     def _inspect_sleep_rect() -> pygame.Rect:

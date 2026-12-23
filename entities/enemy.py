@@ -25,6 +25,7 @@ class Enemy(pygame.sprite.Sprite):
             "RANGER": "Hexcaster",
             "HUNTER": "Chain Hunter",
             "ANCHOR": "Control Anchor",
+            "COLOSSUS": "Dread Colossus",
         }.get(variant)
         self.boss_role = boss_role
         self.boss_title = {
@@ -50,6 +51,8 @@ class Enemy(pygame.sprite.Sprite):
             self.radius = 17
         elif variant == "ANCHOR":
             self.radius = 21
+        elif variant == "COLOSSUS":
+            self.radius = 32
         else:
             self.radius = 14
         self.image = pygame.Surface((self.radius * 2, self.radius * 2), pygame.SRCALPHA)
@@ -61,8 +64,9 @@ class Enemy(pygame.sprite.Sprite):
             "SWIFT": 0.75,
             "BRUTE": 2.25,
             "RANGER": 1.15,
-            "HUNTER": 1.35,
+            "HUNTER": 1.15,
             "ANCHOR": 2.0,
+            "COLOSSUS": 10.0,
             "STANDARD": 1.0,
         }.get(variant, 1.0)
         variant_damage = {
@@ -70,8 +74,9 @@ class Enemy(pygame.sprite.Sprite):
             "SWIFT": 1.15,
             "BRUTE": 1.35,
             "RANGER": 1.20,
-            "HUNTER": 1.40,
+            "HUNTER": 1.12,
             "ANCHOR": 1.15,
+            "COLOSSUS": 2.8,
             "STANDARD": 1.0,
         }.get(variant, 1.0)
         self.max_hp = (210.0 if boss else 62.0) * difficulty * variant_hp
@@ -84,8 +89,9 @@ class Enemy(pygame.sprite.Sprite):
             "SWIFT": 1.55,
             "BRUTE": 0.72,
             "RANGER": 0.88,
-            "HUNTER": 1.38,
+            "HUNTER": 1.18,
             "ANCHOR": 0.68,
+            "COLOSSUS": 0.38,
             "STANDARD": 1.0,
         }.get(variant, 1.0)
         self.movement_speed = (
@@ -144,11 +150,17 @@ class Enemy(pygame.sprite.Sprite):
             self.alive = False
 
     def apply_burning(self, duration: float, damage_per_tick: float) -> None:
+        if self.variant == "COLOSSUS":
+            duration *= 0.25
+            damage_per_tick *= 0.2
         self.burn_timer = max(self.burn_timer, duration)
         self.burn_damage = max(self.burn_damage, damage_per_tick)
         self.burn_tick = min(self.burn_tick, 0.5) if self.burn_tick > 0 else 0.0
 
     def apply_poison(self, duration: float, damage_per_tick: float) -> None:
+        if self.variant == "COLOSSUS":
+            duration *= 0.25
+            damage_per_tick *= 0.2
         self.poison_timer = max(self.poison_timer, duration)
         self.poison_damage = max(self.poison_damage, damage_per_tick)
         self.poison_tick = min(self.poison_tick, 0.5) if self.poison_tick > 0 else 0.0
@@ -162,6 +174,10 @@ class Enemy(pygame.sprite.Sprite):
         self.root_timer = max(self.root_timer, duration)
 
     def _resisted_control_duration(self, duration: float) -> float:
+        if self.variant == "COLOSSUS":
+            self.control_resistance = 0.85
+            self.control_decay_timer = 4.0
+            return duration * 0.15
         if self.variant == "ANCHOR":
             self.control_resistance = 0.65
             self.control_decay_timer = 3.0
@@ -201,6 +217,9 @@ class Enemy(pygame.sprite.Sprite):
         elif self.variant == "ANCHOR":
             enemy_color = (132, 180, 142)
             enemy_outline = (210, 235, 198)
+        elif self.variant == "COLOSSUS":
+            enemy_color = (92, 70, 90)
+            enemy_outline = (205, 180, 205)
 
         center = (self.radius, self.radius)
         if self.boss:
@@ -299,6 +318,16 @@ class Enemy(pygame.sprite.Sprite):
                 (center[0] - 10, center[1]),
             )
             pygame.draw.polygon(self.image, enemy_outline, inner, 3)
+        elif self.variant == "COLOSSUS":
+            pygame.draw.circle(self.image, enemy_color, center, self.radius)
+            pygame.draw.circle(self.image, enemy_outline, center, self.radius, 5)
+            for offset in (-12, 0, 12):
+                pygame.draw.circle(
+                    self.image,
+                    enemy_outline,
+                    (center[0] + offset, center[1]),
+                    5,
+                )
         elif self.variant == "ELITE":
             pygame.draw.circle(self.image, enemy_color, center, self.radius)
             pygame.draw.circle(self.image, enemy_outline, center, self.radius, 3)
