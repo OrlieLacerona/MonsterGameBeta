@@ -70,6 +70,8 @@ class BrowserDisplayTests(unittest.TestCase):
         canvas_style.setProperty.assert_any_call("margin", "0", "important")
         canvas_style.setProperty.assert_any_call("width", "1280px", "important")
         canvas_style.setProperty.assert_any_call("height", "720px", "important")
+        self.assertEqual(canvas.width, WINDOW_WIDTH)
+        self.assertEqual(canvas.height, WINDOW_HEIGHT)
         canvas.setAttribute.assert_called_once_with("tabindex", "1")
         canvas.focus.assert_called_once_with()
 

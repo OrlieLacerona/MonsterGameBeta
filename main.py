@@ -35,6 +35,8 @@ def _configure_browser_canvas() -> None:
     _browser_canvas_size = size
 
     style = canvas.style
+    canvas.width = WINDOW_WIDTH
+    canvas.height = WINDOW_HEIGHT
     style.setProperty("position", "fixed", "important")
     style.setProperty("display", "block", "important")
     style.setProperty("object-fit", "contain", "important")
