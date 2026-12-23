@@ -11,10 +11,7 @@ _browser_canvas_size: tuple[int, int] | None = None
 
 
 def _create_display() -> pygame.Surface:
-    return pygame.display.set_mode(
-        (WINDOW_WIDTH, WINDOW_HEIGHT),
-        pygame.SCALED | pygame.RESIZABLE,
-    )
+    return pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
 
 
 def _configure_browser_canvas() -> None:

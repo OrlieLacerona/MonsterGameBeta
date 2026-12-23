@@ -34,15 +34,12 @@ from systems.wave_manager import WaveManager
 
 
 class BrowserDisplayTests(unittest.TestCase):
-    def test_display_uses_scaled_resizable_mode(self) -> None:
+    def test_display_uses_fixed_logical_size(self) -> None:
         display = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
         with patch("main.pygame.display.set_mode", return_value=display) as set_mode:
             self.assertIs(main._create_display(), display)
 
-        set_mode.assert_called_once_with(
-            (WINDOW_WIDTH, WINDOW_HEIGHT),
-            pygame.SCALED | pygame.RESIZABLE,
-        )
+        set_mode.assert_called_once_with((WINDOW_WIDTH, WINDOW_HEIGHT))
 
     def test_browser_canvas_fills_the_viewport_without_page_chrome(self) -> None:
         canvas_style = MagicMock()
