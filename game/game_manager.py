@@ -859,6 +859,21 @@ class GameManager:
         if pygame.Rect(100, 570, 260, 50).collidepoint(event.pos):
             self.essence_system.level_monster(self.selected_monster)
 
+        abilities = [
+            self.selected_monster.natural_ability,
+            *self.selected_monster.inherited_abilities,
+        ]
+        for index, ability in enumerate(abilities):
+            if (
+                ability["tier"] < 3
+                and self._inspect_upgrade_rect(index).collidepoint(event.pos)
+            ):
+                cost = 15 if ability["tier"] == 1 else 30
+                if self.essence_system.essence >= cost:
+                    self.essence_system.essence -= cost
+                    ability["tier"] += 1
+                return
+
     def draw(self) -> None:
         self.screen.fill(BACKGROUND_COLOR)
         if self.state == "menu":

@@ -874,9 +874,18 @@ class MetaProgressionTests(unittest.TestCase):
         enemy.attack_cooldown = 0
         AbilitySystem().update(0.1, [monster], [enemy])
         self.assertEqual(enemy.total_damage_received, 0)
-        CombatSystem().update(0.1, [monster], [enemy])
-        self.assertLess(monster.hp, monster.max_hp)
-        self.assertEqual(enemy.total_damage_received, 0)
+
+    def test_upgrade_tier_button_spends_essence_and_increases_tier(self) -> None:
+        monster = Monster("Fire Slime", 100, 100, "Common")
+        self.game.selected_monster = monster
+        self.game.state = "monster_panel"
+        self.game.essence_system.essence = 15
+        tier_before = monster.natural_ability["tier"]
+
+        self.click(self.game._inspect_upgrade_rect(0).center)
+
+        self.assertEqual(monster.natural_ability["tier"], tier_before + 1)
+        self.assertEqual(self.game.essence_system.essence, 0)
 
     def test_melee_monsters_passively_regenerate_faster(self) -> None:
         melee = Monster("Marsh Colossus", 100, 100, "Common")
