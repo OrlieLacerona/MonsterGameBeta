@@ -1,0 +1,81 @@
+MONSTER SQUAD - DEVELOPMENT JOURNEY
+
+Monster Squad began as a Pygame survival game built around a small squad of monsters
+fighting an increasingly difficult enemy swarm. The original design used a fixed
+1280 x 720 arena, a side enemy list, and a simple experience loop. Monsters could
+be moved, inspected, leveled, recruited, and converted for Essence.
+
+Core game progression
+---------------------
+The game developed around three overlapping progression systems:
+
+1. Run progression
+   Monsters gain experience by defeating enemies and unlock a summon choice when
+   they level up. Players choose to recruit a new monster, inherit a summoned
+   monster's natural ability, or convert the summon into Essence.
+
+2. Monster progression
+   Monsters spend Essence to gain levels, improve health, attack damage, attack
+   speed, range, and movement, or evolve from melee to ranged behavior in some
+   cases. Abilities can be upgraded independently through Tier 1, Tier 2, and
+   Tier 3.
+
+3. Meta progression
+   Legacy Shards earned after runs permanently unlock upgrades for starting
+   resources, squad size, summon rarity, monster statistics, ability power,
+   survival tools, boss rewards, Legendary monsters, and game speed.
+
+Major gameplay additions
+------------------------
+The enemy system expanded from standard enemies into named variants. Elite,
+Skirmisher, Bulwark, Hexcaster, Chain Hunter, Control Anchor, and late-game
+Dread Colossus enemies now distinguish themselves through health, speed, damage,
+and control resistance. Bosses arrive at timed milestones and can become more
+dangerous over a prolonged fight through pressure stages.
+
+Ability systems were expanded to include projectiles, beams, cones, healing,
+shields, roots, stun, burning, poison, pulls, orbiting objects, shockwaves,
+multi-target chains, and Legendary signature abilities. The interface also gained
+monster inspection, ability tier upgrades, inherited ability replacement,
+roster information, DPS information, damage numbers, enemy labels, and text
+toggles.
+
+The tutorial became an optional interactive walkthrough. It now teaches dragging,
+inspection, sleep mode, tier upgrades, enemy defeats, natural EXP leveling,
+summon selection, recruitment, and inheritance in separate stages. Enemies are
+held back until the player finishes the early tutorial prompts.
+
+Balance and usability revisions
+-------------------------------
+Several abilities and enemy variants received targeted balance work:
+
+- Fireball upgrades use clearer projectile, split-shot, and splash behavior.
+- Arcane Lance tiers now increase the number and width of enemy hits.
+- Thorn Volley was made more visually distinct through larger, brighter thorns
+  and clearer poison effects.
+- Chain Hunters received lower damage, speed, pull strength, population limits,
+  and spawn frequency.
+- Bosses received stronger base scaling and separate visual attack effects.
+- Late-game threat scaling and enemy population density increase more quickly
+  after the early and mid-game periods.
+- Legendary monsters always begin at ability Tier 1.
+- Player-facing text options allow monster labels, enemy labels, monster info,
+  damage numbers, DPS, ability text, and Nerd mode to be disabled or enabled.
+- The desktop window was made resizable with uniform letterboxed scaling.
+
+Browser and release work
+------------------------
+The game uses Pygbag for browser export and WebAssembly. The Pygame entry point
+is asynchronous and yields control during the main loop. Browser saves use
+localStorage instead of local JSON files. Desktop saves continue to use
+meta_progress.json and encyclopedia_progress.json.
+
+The project also gained Windows and macOS launchers for local desktop use. The
+browser build can be served directly from build/web or packaged for itch.io.
+
+Current design direction
+------------------------
+The intended player experience is to create a visually readable squad strategy
+game rather than a dense numbers-only game. The default interface favors readable
+labels and combat effects. Nerd mode remains available for players who want exact
+health, damage, speed, cooldown, and tier information.

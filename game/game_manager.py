@@ -1959,33 +1959,43 @@ class GameManager:
             if tier == 1:
                 parts.append("Launches one poison thorn")
             elif tier == 2:
-                parts.append("Launches thorns at two nearby enemies")
+                parts.append("Launches multiple thorns; poison grows stronger")
             else:
-                parts.append("Launches fan-spread thorns at three enemies")
+                parts.append("Launches multiple thorns plus fan-spread extra targets")
         elif kind == "solar_pulse":
             if tier == 1:
                 parts.append("Creates one radiant pulse")
             elif tier == 2:
                 parts.append("Creates a linked second pulse")
             else:
-                parts.append("Creates a linked second pulse and stronger visual shockwave")
+                parts.append("Creates a stronger linked second pulse")
         elif kind == "signature":
             effect = definition["signature_effect"]
             effect_details = {
-                "mend": "Heals allies by a percentage of their max HP",
-                "ward": "Shields allies and reduces incoming damage",
+                "mend": "Heals every living ally",
+                "ward": "Shields every living ally and reduces incoming damage",
                 "siphon": "Damages a foe and heals allies from damage dealt",
-                "pounce": "Moves to the nearest foe and strikes it",
-                "contact": "Moves to melee range and strikes one foe",
+                "pounce": "Pounces to distinct nearby enemies",
+                "contact": "Moves to melee range and strikes the nearest foe",
+                "melee_burst": "Deals damage to enemies in a close burst",
                 "charge": "Charges through a foe and damages nearby enemies",
                 "dash": "Dashes through enemies in a line",
-                "volley": "Strikes several foes with projectiles",
+                "volley": "Strikes multiple enemies with projectiles",
                 "beam": "Pierces through a line of enemies",
-                "burst": "Damages enemies around a target",
-                "nova": "Damages and freezes or stuns nearby enemies",
-                "snare": "Roots nearby enemies",
-                "starfall": "Marks foes and calls down delayed meteors",
-                "tempest": "Strikes every foe",
+                "burst": "Damages enemies around the nearest foe",
+                "nova": "Damages and stuns nearby enemies",
+                "snare": "Roots enemies near the nearest foe",
+                "starfall": "Marks distant enemies and calls down meteors",
+                "tempest": "Strikes every living foe",
+                "supercoil": "Chains lightning through and stuns multiple foes",
+                "solar_crownfall": "Creates expanding pulses at the target",
+                "genie_storm": "Applies random fire, frost, or wind effects",
+                "prism_chain": "Chains damage between nearby enemies",
+                "koi_torrent": "Sweeps enemies through a widening lane",
+                "mirror_execution": "Targets low-health foes for normal or instant damage",
+                "dragonflame": "Creates a burning fire wall",
+                "surge": "Damages enemies around the caster",
+                "starfire": "Pierces a line and creates starburst impacts",
             }
             parts.append(effect_details.get(effect, "Uses a signature combat effect"))
             if effect == "pounce":

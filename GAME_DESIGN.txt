@@ -1,0 +1,131 @@
+MONSTER SQUAD - GAME DESIGN
+
+Core loop
+---------
+The player starts with two squad slots and a small monster party. Enemies enter
+from the edges of the arena and pursue nearby monsters. Monsters automatically
+attack or move toward targets. Defeating enemies grants EXP and occasionally
+Essence. EXP fills the player's level bar and opens summon choices.
+
+Each level-up choice offers recruit, inherit, or convert:
+
+- Recruit adds the summoned monster if squad capacity is available.
+- If the squad is full, Recruit becomes Replace and lets the player choose a
+  monster to remove.
+- Inherit gives the summoned monster's natural ability to an existing monster.
+- Convert destroys the summon and grants Essence based on rarity.
+
+The player may also spend Essence directly on monster levels and ability tiers.
+Runs end when all monsters are defeated.
+
+Monster roles
+-------------
+Monster definitions include health, basic damage, attack speed, attack range,
+movement speed, growth, rarity, and an ability. Monsters are grouped by attack
+style:
+
+- Melee monsters stay close and contact enemies.
+- Ranged monsters attack targets within their attack range.
+- Some melee monsters become ranged when their range growth reaches their
+  ranged-evolution threshold.
+
+Common monsters receive smaller stat multipliers and fewer inherited slots.
+Uncommon, Rare, Epic, and Legendary monsters receive larger stat multipliers,
+more inherited slots, and higher natural ability tiers. Legendary monsters begin
+at ability Tier 1, despite their stronger stat profile.
+
+Abilities and tiers
+-------------------
+Every monster has one natural ability. It may inherit additional abilities:
+
+- Common monsters have one inherited slot.
+- Uncommon monsters have two.
+- Rare monsters have three.
+- Epic monsters have four.
+- Legendary monsters have five.
+- Meta upgrades can add more inherited slots.
+
+An ability is Tier 1, Tier 2, or Tier 3. Tier 1 and Tier 2 upgrades cost Essence
+when opened from monster inspection. Tier upgrades improve damage, cooldown,
+duration, range, count, control, or visual effects depending on the ability.
+Legendary-only abilities require a Legendary monster to receive them.
+
+Enemies
+-------
+Enemies continuously spawn from outside the arena. Difficulty rises with time,
+spawn pressure, regular enemy population, and special-variant frequency.
+
+Enemy variants:
+
+- Standard: direct pursuit and contact attacks.
+- Elite: increased health and damage.
+- Skirmisher: faster pursuit and a small frame.
+- Bulwark: slower, durable, higher-damage contact enemy.
+- Hexcaster: curses nearby monsters and prevents dragging.
+- Chain Hunter: focuses marked or dragging monsters and applies a short chain pull.
+- Control Anchor: resists stun, roots, and pull displacement.
+- Dread Colossus: late-game, very slow, extremely high health and damage enemy
+  with reduced burn, poison, stun, root, and pull effects.
+
+Bosses arrive at timed milestones. There are three roles:
+
+- Rift Ravager: pursuit-heavy Hunt mode.
+- Iron Warden: close-range shock pulse.
+- Doom Tyrant: larger battlefield pulse.
+
+Bosses also increase their health, damage, speed, and pressure stages when they
+remain active for long periods.
+
+Meta progression
+----------------
+Runs award Legacy Shards based on survival time, bosses defeated, player level,
+and Legacy Tithe upgrades. Meta progression is split into:
+
+- Foundations: squad size, rarity odds, starting formation, starting levels,
+  starting ability strength, inherited slots, and extra summon choices.
+- Squad Training: basic damage, health, movement, range, attack speed, ability
+  damage, cooldowns, defense, and healing.
+- Run Economy and Survival: extra Essence, conversion rewards, boss rewards,
+  XP, scavenging, and revival.
+- Mythic Ascension: Legendary starting levels, ability range, boss damage,
+  Legendary damage, Legendary defense, Legendary speed, pity, and hard mode.
+
+Pity and rarity
+---------------
+The Fortune meta upgrade increases the odds of higher-rarity summons. It does not
+guarantee Rare or Epic results. Bosses no longer force Rare or Epic summon cards.
+
+Legendary pity is run-specific:
+
+- The counter starts at zero for a new run.
+- It advances when a summon opportunity contains no Legendary.
+- The base threshold is 18 opportunities.
+- Faster Legendary Pity lowers the threshold.
+- The minimum threshold is five opportunities.
+- Pity replaces the final summon card with a Legendary.
+- A normal Legendary or pity Legendary resets the counter.
+
+Interface
+---------
+The default interface is intentionally clean:
+
+- Monster names are visible.
+- Enemy names are hidden.
+- Monster information is hidden.
+- Nerd mode is off.
+- Ability text, DPS, damage numbers, and text options remain separately controlled.
+
+Players can inspect monsters to view health, damage, attack speed, range, sleep
+status, natural ability, inherited abilities, and ability tier upgrades.
+
+Sleep mode stops monster movement, basic attacks, and abilities. A sleeping
+monster restores health slowly over time. It can still be attacked.
+
+Mobile and browser
+------------------
+Auto control mode detects touch pointers. Mobile play adds a Tap Inspect action.
+The landscape 1280 x 720 playfield remains fixed while the browser or window
+scales it. Desktop uses mouse dragging and right-click inspection.
+
+Pygbag builds are asynchronous and yield control between frames. Desktop and
+browser progression use separate save locations.

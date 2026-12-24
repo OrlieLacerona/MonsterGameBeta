@@ -1,0 +1,500 @@
+MONSTER SQUAD - ABILITY ENCYCLOPEDIA
+
+Every ability is assigned a tier. Upgrading an ability from Tier 1 to Tier 2 costs
+15 Essence. Upgrading from Tier 2 to Tier 3 costs 30 Essence. Legendary monsters
+start with their Legendary ability at Tier 1.
+
+
+REGULAR ABILITIES
+
+Fireball
+Cooldown: 3.5 seconds before cooldown modifiers.
+
+Tier 1
+- Fires one damaging projectile at the nearest enemy.
+
+Tier 2
+- Fires the main projectile plus two angled projectiles.
+
+Tier 3
+- Fires the same three-way shot.
+- Each projectile explodes on impact and damages nearby enemies.
+
+
+Healing Aura
+Cooldown: 5.0 seconds before cooldown modifiers.
+
+Tier 1
+- Restores health to nearby living squadmates.
+
+Tier 2
+- Restores health over a larger radius.
+
+Tier 3
+- Restores health over the larger radius.
+- Briefly shields healed targets.
+
+
+Lightning Strike
+Cooldown: 4.0 seconds before cooldown modifiers.
+
+Tier 1
+- Deals damage to the nearest enemy.
+
+Tier 2
+- Deals damage to the nearest enemy and chains 45 percent damage to one nearby
+  enemy within 150 units.
+
+Tier 3
+- Deals damage to the nearest enemy and chains 60 percent damage to two nearby
+  enemies within 150 units.
+- Briefly stuns each chained enemy.
+
+
+Poison Cloud
+Cooldown: 6.0 seconds before cooldown modifiers.
+
+Tier 1
+- Creates one cloud that deals damage over time for 2.5 seconds.
+
+Tier 2
+- Creates one primary cloud for 3.5 seconds.
+- Creates one secondary cloud near another enemy for 3.5 seconds.
+
+Tier 3
+- Creates one primary cloud for 4.5 seconds.
+- Creates two smaller secondary clouds for 3.5 seconds.
+- Enlarged radius and continuous poison ticks are used for the primary cloud.
+
+
+Stone Guard
+Cooldown: 8.0 seconds before cooldown modifiers.
+
+Tier 1
+- Shields the caster for 2.5 seconds and reduces incoming damage by 20 percent.
+
+Tier 2
+- Shields the caster for 3.0 seconds and reduces incoming damage by 30 percent.
+
+Tier 3
+- Shields the caster for 3.0 seconds and reduces incoming damage by 50 percent.
+- Gives nearby allies a 30 percent reduction shield.
+
+
+Frost Nova
+Cooldown: 6.0 seconds before cooldown modifiers.
+
+Tier 1
+- Deals damage and applies a short stun to enemies in the nearby radius.
+
+Tier 2
+- Applies damage and stun, then roots frozen enemies briefly.
+
+Tier 3
+- Applies damage and stun in the main radius.
+- Roots the frozen group for a longer time.
+- Damages and briefly stuns enemies in an outer frost ring.
+
+
+Arcane Lance
+Cooldown: 3.8 seconds before cooldown modifiers.
+
+Tier 1
+- Fires a narrow beam and damages up to one enemy.
+
+Tier 2
+- Fires a wider beam plus two slightly angled beams.
+- Damages up to two distinct enemies.
+
+Tier 3
+- Fires a wider main beam plus two wider angled beams.
+- Damages up to three distinct enemies.
+- The beam reaches farther and uses stronger tier damage.
+
+
+Root Snare
+Cooldown: 5.5 seconds before cooldown modifiers.
+
+Tier 1
+- Roots enemies near the nearest target.
+
+Tier 2
+- Roots enemies near the target and briefly stuns them.
+
+Tier 3
+- Roots enemies near the target and applies a stronger, longer stun.
+
+
+Thorn Volley
+Cooldown: 4.0 seconds before cooldown modifiers.
+
+Tier 1
+- Fires one rotating thorn projectile toward an enemy ahead.
+- The projectile deals damage, then applies poison over time.
+
+Tier 2
+- Fires multiple thorns toward enemies ahead.
+- Strengthens poison duration and poison damage.
+- Has a slightly larger target range.
+
+Tier 3
+- Fires multiple thorns toward enemies ahead.
+- Can create extra fan-spread projectiles at nearby enemies.
+- Applies the strongest poison duration and poison damage.
+
+
+Solar Pulse
+Cooldown: 7.0 seconds before cooldown modifiers.
+
+Tier 1
+- Creates one expanding radiant damage field around the caster.
+
+Tier 2
+- Creates the main radiant field.
+- Creates a smaller linked pulse offset from the caster.
+
+Tier 3
+- Creates the main radiant field.
+- Creates a stronger linked offset pulse.
+- Uses a longer field duration and stronger tier damage.
+
+
+Foxfire Pounce
+Cooldown: 5.2 seconds.
+
+Tier 1
+- Moves toward the nearest enemy and lands one pouncing strike.
+
+Tier 2
+- Pounces to the nearest enemy, then pounces to another distinct enemy.
+
+Tier 3
+- Pounces through three distinct enemies.
+- Each tiered pounce can deal slightly different damage while traveling.
+
+
+Impact Strike
+Cooldown: 4.8 seconds.
+
+Tier 1
+- Moves to melee range and deals a heavy hit to the nearest enemy.
+
+Tier 2
+- Hits the nearest enemy and a second enemy close to it.
+
+Tier 3
+- Hits the nearest enemy and up to two nearby enemies.
+- Briefly stuns all targets hit.
+
+
+LEGENDARY ABILITIES
+
+Legendary abilities require a Legendary receiving monster for inheritance.
+They use Legendary-only cooldown and damage values.
+
+
+Thousand Thorn Reign
+Cooldown: 7.5 seconds.
+- Hits up to 9 plus tier nearby enemies with thorn projectiles.
+- Roots enemies near the nearest enemy after the volley.
+- Higher tiers increase the root duration and apply extra thorn pressure.
+
+
+Eclipse of Ages
+Cooldown: 12.0 seconds.
+- Blasts every living enemy on the battlefield.
+- Tier 3 instantly defeats enemies that are below 35 percent health.
+
+
+Inferno Meteorfall
+Cooldown: 5.5 seconds.
+- Drops explosive meteors onto the closest enemies within ability range.
+- Tier 1: 5 meteors.
+- Tier 2: 6 meteors.
+- Tier 3: 7 meteors.
+- Higher tiers increase meteor blast radius and damage.
+
+
+Tempest Requiem
+Cooldown: 4.0 seconds.
+- Chains one lightning hit through nearby enemies.
+- Tier 1: 6 target links.
+- Tier 2: 8 target links.
+- Tier 3: 10 target links.
+- Only enemies within the chain range can receive later links.
+
+
+Aegis of Ruin
+Cooldown: 7.0 seconds.
+- Shields nearby allies and damages enemies near the caster.
+- Higher tiers increase shield strength, shield duration, radius, and damage.
+
+
+Blood Moon Feast
+Cooldown: 4.5 seconds.
+- Deals damage to the nearest enemy.
+- Heals all living allies using a portion of actual damage dealt.
+- Tier 3 instantly consumes a target that is at 20 percent health or lower.
+
+
+Orbiting Blades
+Cooldown: 7.5 seconds.
+- Summons blades that orbit the caster and repeatedly strike nearby enemies.
+- Higher tiers increase blade count, orbit radius, duration, and damage.
+
+
+Gravity Well
+Cooldown: 8.5 seconds.
+- Creates a damage-over-time gravity zone at the nearest enemy.
+- Pulls enemies toward the zone.
+- Higher tiers increase radius, duration, pull speed, and damage.
+
+
+Rift Tempest
+Cooldown: 9.0 seconds.
+- Deals damage to every living enemy.
+- Creates a large expanding rift shockwave and visual lightning strikes.
+
+
+Phoenix Rebirth
+Cooldown: 14.0 seconds.
+- Heals every living squadmate and grants a damage-reducing shield.
+- Higher tiers restore more health and grant stronger shields.
+
+
+Void Singularity
+Cooldown: 12.0 seconds.
+- Creates a long-lasting pull field around the nearest enemy.
+- Drags enemies inward and repeatedly damages them.
+- Higher tiers increase radius, duration, pull speed, and damage.
+
+
+Dragon's Zenith
+Cooldown: 8.0 seconds.
+- Damages enemies inside a large target area.
+- Knocks enemies outward from the impact.
+- Applies burning damage over time.
+- Higher tiers increase area and knockback.
+
+
+Prismatic Cataclysm
+Cooldown: 8.0 seconds.
+- Creates a crystal burst centered on the nearest enemy.
+- Damages enemies in range and applies stun.
+- Higher tiers increase burst radius and stun duration.
+
+
+Caldera Eternal
+Cooldown: 8.0 seconds.
+- Creates a close-to-wide eruptive surge near the caster.
+- Damages enemies and applies burning damage.
+- Higher tiers increase surge radius and damage.
+
+
+Astral Lanternfall
+Cooldown: 9.0 seconds.
+- Marks several of the closest living enemies.
+- Calls delayed explosive meteors onto those targets.
+- Higher tiers mark more enemies and increase meteor blast radius.
+
+
+Adamantine Citadel
+Cooldown: 13.0 seconds.
+- Gives every living squadmate a shield.
+- Shields are combined with increased basic attack damage.
+
+
+Mycelium Apocalypse
+Cooldown: 9.0 seconds.
+- Roots a cluster around the nearest enemy.
+- Creates a large poison cloud that remains damaging for a duration.
+
+
+Dune Sea Devourer
+Cooldown: 8.0 seconds.
+- Damages and pulls a wide cluster toward the nearest enemy.
+- Higher tiers increase pull strength and area.
+
+
+Glacial Nightfall
+Cooldown: 9.0 seconds.
+- Freezes and roots enemies near the caster.
+- Higher tiers increase stun, root, and area values.
+
+
+Gemstone Worldguard
+Cooldown: 13.0 seconds.
+- Gives every living squadmate a shield.
+- Restores some health to every living squadmate.
+
+
+Azure Starfire
+Cooldown: 6.5 seconds.
+- Fires a piercing beam toward the nearest enemy.
+- Every enemy hit triggers a smaller starburst around it.
+- Higher tiers increase beam width and burst radius.
+
+
+Abyssal Supercoil
+Cooldown: 9.0 seconds.
+- Chains lightning through nearby enemies.
+- Every chained enemy is stunned and takes reduced damage for later links.
+- Higher tiers increase the number of chain targets.
+
+
+Crown of a Thousand Blades
+Cooldown: 8.0 seconds.
+- Hits up to 11 plus tier nearby enemies with high-damage blade volleys.
+- The highest tier still uses the ability's Legendary projectile multiplier.
+- If no enemy is killed, creates repeated blade slashes at nearby targets.
+
+
+Prismatic Serpent's Crown
+Cooldown: 7.5 seconds.
+- Chains damage through up to 3 plus tier nearby enemies.
+- The chain visits only remaining targets and decreases damage along each link.
+- Higher tiers increase chain range and maximum targets.
+
+
+Pearlescent Rebirth
+Cooldown: 14.0 seconds.
+- Restores a large percentage of every living ally's maximum health.
+- Adds a pearl shield to surviving allies.
+
+
+Rotmaw Deluge
+Cooldown: 9.0 seconds.
+- Roots a cluster and creates one or more lingering toxic pools.
+- Higher tiers increase pool count and area.
+
+
+Solar Crownfall
+Cooldown: 9.0 seconds.
+- Creates an expanding radiant pulse around the nearest enemy.
+- Repeatedly damages enemies inside the pulse field.
+
+
+Gorgon Eclipse
+Cooldown: 9.0 seconds.
+- Damages and stuns nearby enemies.
+- Higher tiers increase stun duration and area.
+
+
+Cometfall Stampede
+Cooldown: 8.5 seconds.
+- Charges through the nearest enemy.
+- Damages enemies around the final impact.
+- Higher tiers increase charge and blast radius.
+
+
+Nightspire Doom
+Cooldown: 8.0 seconds.
+- Creates a dark burst around the nearest enemy.
+- Instantly defeats enemies in the burst that are at 30 percent health or lower.
+
+
+Everfrost Avalanche
+Cooldown: 8.5 seconds.
+- Creates a freezing avalanche burst.
+- Pushes enemies outward and freezes or roots nearby targets.
+
+
+Rift Tide Collapse
+Cooldown: 8.5 seconds.
+- Damages a cluster near the nearest enemy.
+- Pulls enemies inward.
+- Creates a rift gravity field that continues damaging and pulling targets.
+
+
+Briarworld Entanglement
+Cooldown: 9.0 seconds.
+- Roots a cluster and deals immediate briar damage.
+- Higher tiers increase root duration and damage.
+
+
+Phoenix Crown Ascendant
+Cooldown: 14.0 seconds.
+- Heals every living squadmate.
+- Restores a temporary attack boost effect to surviving allies.
+- The Legendary variant uses the same mend/heal and rally behavior.
+
+
+Spectrum Collapse
+Cooldown: 8.0 seconds.
+- Hits several nearby enemies with spectral projectiles.
+- Each defeated or surviving target can create nearby damage through shatter
+  fragments.
+
+
+Tempest Crown Sting
+Cooldown: 8.0 seconds.
+- Hits several nearby enemies.
+- Applies chain stun to additional targets.
+
+
+Unbreakable Fury
+Cooldown: 12.0 seconds.
+- Gives every living squadmate a strong shield.
+- Grants a temporary basic attack damage buff.
+
+
+Aurora of Renewal
+Cooldown: 14.0 seconds.
+- Restores a percentage of every living ally's maximum health.
+- Creates a healing rain field that continues healing for a duration.
+
+
+Eternal Night Garden
+Cooldown: 9.0 seconds.
+- Roots enemies in a cluster.
+- Creates three lingering night-bloom poison fields.
+
+
+Celestial Koi Torrent
+Cooldown: 7.5 seconds.
+- Fires a widening lane through the battlefield.
+- Deals damage and pushes enemies down the lane.
+- Higher tiers increase target range and the final splash radius.
+
+
+Mountainheart Cataclysm
+Cooldown: 8.5 seconds.
+- Releases a large ground surge around the caster.
+- Damages and stuns nearby enemies.
+- Higher tiers increase radius and stun strength.
+
+
+Genie's Infinite Storm
+Cooldown: 9.0 seconds.
+- Hits every living enemy with base damage.
+- Randomly applies fire burning, frost stun, or wind knockback to each enemy.
+
+
+Mirror Realm Execution
+Cooldown: 7.5 seconds.
+- Targets the enemies with the lowest health percentage.
+- Deals normal damage, or instantly defeats enemies at 24 percent health or less.
+
+
+Tidewall of Eternity
+Cooldown: 13.0 seconds.
+- Shields every living squadmate.
+- Pushes enemies away from the caster and deals a small hit.
+
+
+Bloomquake Blessing
+Cooldown: 14.0 seconds.
+- Heals every living squadmate.
+- Damages nearby enemies in a bloomquake field.
+
+
+Abyssal Dragonflame
+Cooldown: 7.5 seconds.
+- Creates a broad wall of fire around the nearest enemy.
+- Deals damage and applies burning damage over time to every caught enemy.
+
+
+Thousand Suns Palm
+Cooldown: 10.0 seconds.
+- Moves to melee range and damages enemies inside a nearby burst radius.
+- Higher tiers increase burst radius and damage.
